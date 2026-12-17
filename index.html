@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>高雄營運處第一企業客戶科｜116年度辦公室環境整潔競賽評分系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#0F2C3F',
+              primary: '#1B4965',
+              medium: '#2C6E91',
+              light: '#62B6CB',
+              tint: '#EBF5FA',
+              accent: '#D97706'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1B4965;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 44, 63, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+      background: #2C6E91;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1B4965;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 44, 63, 0.35);
+      cursor: pointer;
+    }
+    /* Hide scrollbar for horizontal pill bar on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal (Replaces confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="confirm-icon" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-800">確認操作</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed mb-6">確定要執行此操作嗎？</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">取消</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-primary hover:bg-brand-dark transition shadow-sm">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Setup Modal (Google Apps Script) -->
+  <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 my-auto max-h-[92vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-brand-tint text-brand-primary flex items-center justify-center font-bold text-lg">☁️</span>
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Google 試算表多人即時連線設定</h3>
+            <p class="text-xs text-slate-500">讓 7 位評委各自用手機連線同時評分，自動彙整至同一份雲端報表</p>
+          </div>
+        </div>
+        <button onclick="closeCloudModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Current Status Banner -->
+      <div id="cloud-status-banner" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-sm">
+          <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="cloud-status-text" class="font-semibold text-slate-700">目前模式：本機單機／測試模式（資料儲存於此裝置瀏覽器）</span>
+        </div>
+        <button onclick="testCloudConnection()" id="btn-test-cloud" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition self-start sm:self-auto">
+          測試連線狀態
+        </button>
+      </div>
+
+      <!-- Input GAS Web App URL -->
+      <div class="mb-5">
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxxx/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary" />
+          <button onclick="saveCloudUrl()" class="px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-semibold transition shrink-0 shadow-sm">
+            儲存並啟用雲端同步
+          </button>
+        </div>
+        <div class="flex items-center justify-between mt-2">
+          <p class="text-xs text-slate-500">若留空並儲存，系統將切換回「本機單機／測試模式」。</p>
+          <button onclick="clearCloudUrl()" class="text-xs font-medium text-rose-600 hover:underline">清除網址並切回本機模式</button>
+        </div>
+      </div>
+
+      <!-- 3-Step Deployment Guide -->
+      <div class="bg-brand-tint/60 rounded-xl p-4 border border-brand-light/30 mb-4">
+        <h4 class="text-sm font-bold text-brand-dark mb-2.5 flex items-center gap-1.5">
+          <span>📋 3 步驟免費啟用全科多人線上評分（無需架設伺服器）</span>
+        </h4>
+        <ol class="text-xs text-slate-700 space-y-2 list-decimal list-inside leading-relaxed">
+          <li><strong>建立 Google 試算表：</strong>開啟 <a href="https://sheets.new" target="_blank" class="text-brand-medium underline font-semibold">sheets.new</a> 新增一份試算表，點選上方選單「<strong>擴充功能</strong>」→「<strong>Apps Script</strong>」。</li>
+          <li><strong>貼上程式碼並部署：</strong>清空編輯器預設內容，點擊下方「一鍵複製 Code.gs」貼上並儲存；接著點右上角「<strong>部署</strong>」→「<strong>新增部署作業</strong>」→ 類型選「<strong>網頁應用程式</strong>」→ 執行身分選「<strong>我</strong>」、誰可以存取選「<strong>所有人 (Anyone)</strong>」→ 點擊部署並授權。</li>
+          <li><strong>貼上網址並分享連結：</strong>複製產生的 <code class="bg-white px-1.5 py-0.5 rounded border text-brand-primary">https://script.google.com/macros/s/.../exec</code> 網址貼入上方欄位儲存；將本 HTML 網頁上傳至 GitHub Pages 或內網，並把包含連線參數的連結傳給 7 位評委即可！</li>
+        </ol>
+        <div class="mt-3 pt-3 border-t border-brand-light/30 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-600">已設定雲端網址後，可複製「免設定直連網址」分享給評委：</span>
+          <button onclick="copyShareableLink()" class="px-3 py-1.5 rounded-lg bg-white border border-brand-primary/30 text-brand-primary hover:bg-brand-primary hover:text-white text-xs font-semibold transition">
+            🔗 複製評委專用直連網址
+          </button>
+        </div>
+      </div>
+
+      <!-- Code.gs Copy Block -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-slate-700">Google Apps Script 後端程式碼 (Code.gs)</span>
+          <button onclick="copyGasCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            一鍵複製 Code.gs
+          </button>
+        </div>
+        <pre id="gas-code-block" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-48 font-mono select-all"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Quick Reference Modal -->
+  <div id="rules-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-bold text-brand-dark">📜 116年度競賽評分原則與空間規範</h3>
+        <button onclick="toggleRulesModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <div class="p-3 rounded-xl bg-brand-tint/70 border border-brand-light/30">
+          <p class="font-bold text-brand-dark mb-1">1. 編組與交叉迴避原則</p>
+          <p class="text-xs">科本部人員併入「第七股」共同受評。每股推派乙名評委，<strong>僅能評分其他六股（禁止評分己股）</strong>。評分時間：116年1月29日（五）14:00。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">2. 公共空間與物品擺放規範</p>
+          <ul class="text-xs space-y-1 list-disc list-inside text-slate-600">
+            <li>無人座位盡量不放私人物品，公共物品請擺放整齊（會議室不在此限）。</li>
+            <li>空紙箱請各股自行預留數量並收納於股內，勿擺放至會議室或公共空間（1/22前領取、1/25後美智姐回收）。</li>
+            <li>嚴格禁止將私人物品堆置於機房或會議室。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <p class="font-bold text-amber-900 mb-1">3. 扣分重點與清潔工具豁免</p>
+          <ul class="text-xs space-y-1 list-disc list-inside text-amber-900/80">
+            <li><strong>個資安全（佔40%）：</strong>座位不應出現未妥善收納之個資或機密文件，須收納於抽屜或文件匣並清晰標示上鎖。</li>
+            <li><strong>清潔工具豁免：</strong>個人工作區域擺放必要之清潔用具（如抹布、清潔劑等），<strong>不納入評分範圍</strong>。</li>
+            <li><strong>獎勵標準：</strong>第一名 2,000 元、第二名 1,500 元、第三名 1,000 元、其餘參加獎 500 元。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-5 text-right">
+        <button onclick="toggleRulesModal(false)" class="px-5 py-2 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:bg-brand-dark transition">我瞭解了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header & Navigation -->
+  <header class="bg-gradient-to-r from-brand-dark via-brand-primary to-brand-medium text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Brand Title -->
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-white/15 text-brand-light text-[11px] font-bold tracking-wider">高雄營運處第一企業客戶科</span>
+              <span id="header-sync-badge" onclick="openCloudModal()" class="cursor-pointer px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-[11px] font-semibold flex items-center gap-1 hover:bg-amber-500/30 transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>本機模式
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-1">116年度辦公室環境整潔競賽｜線上評分系統</h1>
+          </div>
+          <!-- Mobile Quick Action Buttons -->
+          <div class="flex sm:hidden items-center gap-1.5">
+            <button onclick="toggleRulesModal(true)" title="競賽規範" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </button>
+            <button onclick="openCloudModal()" title="雲端連線設定" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs & Desktop Actions -->
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <nav class="flex bg-brand-dark/50 p-1 rounded-xl border border-white/10 w-full sm:w-auto">
+            <button id="tab-judge" onclick="switchTab('judge')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm">
+              <span>📝 評委現場評分</span>
+            </button>
+            <button id="tab-dashboard" onclick="switchTab('dashboard')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white">
+              <span>🏆 即時統計戰情室</span>
+              <span id="nav-total-count" class="px-1.5 py-0.2 rounded-full bg-brand-light/30 text-white text-[11px]">0/42</span>
+            </button>
+          </nav>
+
+          <div class="hidden sm:flex items-center gap-1.5">
+            <button onclick="toggleRulesModal(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition flex items-center gap-1">
+              <span>📜 規範</span>
+            </button>
+            <button onclick="openCloudModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition flex items-center gap-1">
+              <span>☁️ 雲端設定</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: JUDGE SCORING INTERFACE                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-judge" class="space-y-4 animate-fade-in">
+
+      <!-- Step 1: Judge Identity Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">1. 選擇您所屬股別（系統將自動鎖定迴避）</label>
+              <select id="judge-unit-select" onchange="handleJudgeIdentityChange()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-brand-primary/30 bg-brand-tint/40 text-brand-dark font-bold text-sm focus:outline-none focus:border-brand-primary transition">
+                <option value="">-- 請選擇評委所屬股別 --</option>
+                <option value="1">第一股 評審委員</option>
+                <option value="2">第二股 評審委員</option>
+                <option value="3">第三股 評審委員</option>
+                <option value="4">第四股 評審委員</option>
+                <option value="5">第五股 評審委員</option>
+                <option value="6">第六股 評審委員</option>
+                <option value="7">第七股（含科本部） 評審委員</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">2. 評審委員姓名</label>
+              <input type="text" id="judge-name-input" oninput="handleJudgeNameInput()" placeholder="請輸入您的姓名（例：王小明）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition" />
+            </div>
+          </div>
+
+          <!-- Progress Summary Box -->
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between md:justify-end gap-4 shrink-0">
+            <div>
+              <div class="text-xs text-slate-500 font-medium">您的評分進度</div>
+              <div class="text-lg font-extrabold text-brand-primary">
+                <span id="judge-completed-count">0</span> <span class="text-sm font-semibold text-slate-400">/ 6 股已完成</span>
+              </div>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-brand-tint border-2 border-brand-primary/20 flex items-center justify-center">
+              <span id="judge-progress-pct" class="text-xs font-extrabold text-brand-primary">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State Prompt if Judge Unit Not Selected -->
+      <div id="judge-unselected-placeholder" class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 sm:p-12 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-brand-tint text-brand-primary mx-auto flex items-center justify-center text-3xl mb-4">📋</div>
+        <h2 class="text-lg font-bold text-slate-800 mb-1.5">請先選擇您的「所屬股別」並輸入姓名</h2>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">依競賽規定，各股評委僅能評分其他 6 個股別，系統將自動鎖定您所屬的股別以確保交叉互評公平性。</p>
+      </div>
+
+      <!-- Active Scoring Workspace (Visible once Judge Unit is selected) -->
+      <div id="judge-workspace" class="hidden space-y-4">
+
+        <!-- Unit Selector Pills Bar -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold text-slate-600">選擇受評股別（點擊切換或修改已評分數）：</span>
+            <span class="text-[11px] text-slate-400">己股自動鎖定迴避</span>
+          </div>
+          <div id="target-unit-pills" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+            <!-- Dynamically populated 7 unit cards -->
+          </div>
+        </div>
+
+        <!-- Locked Own-Unit Notice Banner (Shown if user somehow selects own unit) -->
+        <div id="own-unit-locked-banner" class="hidden bg-rose-50 border-2 border-rose-200 rounded-2xl p-8 text-center">
+          <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center text-2xl mb-3">🚫</div>
+          <h3 class="text-lg font-extrabold text-rose-800 mb-1">所屬股別，依規定迴避不評分</h3>
+          <p class="text-sm text-rose-600">您目前為「<span id="locked-own-unit-name" class="font-bold"></span>」評審委員，請點選上方其他 6 個股別進行評分。</p>
+        </div>
+
+        <!-- Scoring Form Card for Target Unit -->
+        <div id="scoring-form-container" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <!-- Target Unit Header -->
+          <div class="bg-slate-800 text-white px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-brand-light text-brand-dark text-xs font-extrabold">受評對象</span>
+                <span id="target-status-badge" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold">尚未送出</span>
+              </div>
+              <h2 id="target-unit-title" class="text-xl sm:text-2xl font-extrabold mt-1">第二股</h2>
+            </div>
+            <div class="flex items-baseline gap-2 bg-white/10 px-4 py-2 rounded-xl self-start sm:self-auto">
+              <span class="text-xs text-slate-300">目前加權總分：</span>
+              <span id="live-weighted-total" class="text-2xl sm:text-3xl font-black text-amber-300">85.00</span>
+              <span class="text-xs text-slate-300">/ 100 分</span>
+            </div>
+          </div>
+
+          <!-- 5 Weighted Criteria Items -->
+          <div id="criteria-list" class="divide-y divide-slate-100 p-4 sm:p-6 space-y-6">
+            <!-- Dynamically rendered 5 criteria blocks -->
+          </div>
+
+          <!-- Judge Remarks / Deduction Notes -->
+          <div class="px-4 sm:px-6 pb-5">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">評委現場備註 / 優缺點紀錄（選填）</label>
+            <textarea id="judge-remark-input" rows="2" placeholder="例如：桌面整潔無個資外露，但後方走道空紙箱建議再收納整齊..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary"></textarea>
+          </div>
+
+          <!-- Sticky Bottom Action Bar -->
+          <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs text-slate-500 flex items-center gap-1.5">
+              <span>💡 提示：清潔工具（抹布、清潔劑等）不納入評分範圍。</span>
+            </div>
+            <div class="flex items-center gap-2.5 w-full sm:w-auto">
+              <button type="button" onclick="resetCurrentTargetForm()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold transition">
+                重設分數
+              </button>
+              <button type="button" id="btn-submit-score" onclick="submitTargetScore()" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                <span>✅ 儲存並送出本股評分</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: REAL-TIME LEADERBOARD & MATRIX DASHBOARD                      -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="hidden space-y-5 animate-fade-in">
+
+      <!-- Dashboard Control & Settings Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-extrabold text-brand-dark">🏆 116年度環境整潔競賽｜即時戰情排行榜</h2>
+            <button onclick="refreshDashboardData()" title="重新整理最新分數" class="p-1.5 rounded-lg bg-brand-tint text-brand-primary hover:bg-brand-primary hover:text-white transition">
+              <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0
