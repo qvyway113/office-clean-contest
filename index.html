@@ -379,11 +379,6 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="refreshDashboardData()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-primary border border-sky-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-rotate"></i><span>重新整理</span></button>
-            <button type="button" onclick="exportCSVReport()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i><span>匯出 CSV</span></button>
-            <button type="button" onclick="backupAllDataJSON()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-download"></i><span>備份 JSON</span></button>
-            <button type="button" onclick="triggerRestoreJSON()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-upload"></i><span>還原備份</span></button>
-            <button type="button" onclick="loadMockDemoData()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>載入測試資料</span></button>
-            <button type="button" onclick="openClearDataModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-trash-can"></i><span>清除資料</span></button>
           </div>
         </div>
       </div>
@@ -551,6 +546,16 @@
         <div>
           <div class="text-xs font-bold text-slate-600 mb-2">快速切換 116年1～12月 正式開放狀態：</div>
           <div id="admin-month-grid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+        <div class="pt-3 border-t border-slate-100">
+          <div class="text-xs font-bold text-slate-600 mb-2">資料匯出、備份與測試工具（僅限管理員操作）：</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportCSVReport()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i><span>匯出 CSV</span></button>
+            <button type="button" onclick="backupAllDataJSON()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-download"></i><span>備份 JSON</span></button>
+            <button type="button" onclick="loadMockDemoData()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>隨機填入1~12月測試資料</span></button>
+            <button type="button" onclick="quickClearAllData()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-broom"></i><span>一鍵清除(重測)</span></button>
+            <button type="button" onclick="openClearDataModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-trash-can"></i><span>清除資料</span></button>
+          </div>
         </div>
         <div class="pt-2 border-t border-slate-100 flex justify-between">
           <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">登出管理員</button>
@@ -2080,32 +2085,27 @@
         { id: '5', name: '李佩珊' }, { id: '6', name: '王建宏' },
         { id: '7', name: '吳淑芬' }
       ];
-      const profiles = {
-        '1': [94, 92, 90, 88, 92], '2': [88, 86, 85, 82, 85],
-        '3': [96, 94, 92, 94, 95], '4': [84, 80, 85, 78, 80],
-        '5': [91, 90, 89, 92, 90], '6': [86, 88, 84, 85, 84],
-        '7': [90, 88, 90, 86, 89]
+      const rems = ['', '', '個資文件匣標示清晰且上鎖。', '空紙箱建議收納至股內空間。', '電線整理整齊，環境清爽。', '桌面無雜物，保持良好！'];
+      const randScore = function (min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
       };
-      const rems = ['', '', '個資文件匣標示清晰且上鎖。', '空紙箱建議收納至股內空間。', '電線整理整齊，環境清爽。'];
-      const demoMonths = ['116年1月', '116年2月', '116年3月', '116年4月'];
       const generated = [];
 
-      demoMonths.forEach(function (m, mIdx) {
-        judges.forEach(function (j, jIdx) {
-          UNITS.forEach(function (t, tIdx) {
+      MONTHS.forEach(function (m) {
+        judges.forEach(function (j) {
+          UNITS.forEach(function (t) {
             if (j.id === t.id) return;
-            const b = profiles[t.id];
-            const c1 = Math.min(100, Math.max(60, b[0] + ((jIdx * 3 + tIdx + mIdx) % 7) - 3));
-            const c2 = Math.min(100, Math.max(60, b[1] + ((jIdx + tIdx + mIdx) % 5) - 2));
-            const c3 = Math.min(100, Math.max(60, b[2] + ((jIdx * 2 + mIdx) % 5) - 2));
-            const c4 = Math.min(100, Math.max(60, b[3] + ((tIdx * 3 + mIdx) % 7) - 3));
-            const c5 = Math.min(100, Math.max(60, b[4] + ((jIdx + 1 + mIdx) % 5) - 2));
+            const c1 = randScore(72, 99);
+            const c2 = randScore(70, 98);
+            const c3 = randScore(72, 98);
+            const c4 = randScore(68, 96);
+            const c5 = randScore(70, 98);
             const total = Number((c1 * 0.4 + c2 * 0.2 + c3 * 0.2 + c4 * 0.1 + c5 * 0.1).toFixed(2));
             const key = makeKey(m, j.id, t.id);
             const rec = {
               key: key, month: m, judgeUnit: j.id, judgeName: j.name, targetUnit: t.id,
               c1: c1, c2: c2, c3: c3, c4: c4, c5: c5, weightedTotal: total,
-              remark: rems[(jIdx * 5 + tIdx + mIdx) % rems.length],
+              remark: rems[Math.floor(Math.random() * rems.length)],
               locked: !adminConfig.testMode,
               updatedAt: '14:20:00'
             };
@@ -2119,7 +2119,23 @@
       if (gasWebAppUrl) pushRecordsToCloud(generated);
       renderDashboard();
       checkJudgeAccessAndRender();
-      showToast('已載入 116年1～4月 模擬測試資料（共 ' + generated.length + ' 筆）', 'success');
+      showToast('已隨機填入 116年1～12月 全部測試資料（共 ' + generated.length + ' 筆）', 'success');
+    }
+
+    function quickClearAllData() {
+      recordsMap = {};
+      persistRecords();
+      if (gasWebAppUrl) {
+        fetch(gasWebAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clearAll' })
+        }).catch(function () {});
+      }
+      renderDashboard();
+      checkJudgeAccessAndRender();
+      showToast('已一鍵清除 1～12 月所有資料，可重新開始測試！', 'info');
     }
 
     // 12. MODALS & CLOUD SYNC
