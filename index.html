@@ -339,6 +339,483 @@
     </section>
 
     <!-- ===================================================================== -->
+    <!-- VIEW 2: REAL-TIME LEADERBOARD & MATRIX DASHBOARD                      -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="hidden space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-brand-dark flex flex-wrap items-center gap-2">
+              <span id="dash-scope-badge" class="px-2.5 py-0.5 rounded-lg bg-brand-tint text-brand-primary text-sm">116年1月</span>
+              <span>即時統計與排名榜單</span>
+              <span id="dash-stage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">本月含階段獎勵</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">評分機制：每月辦理一次，讓各股有機會發揮創意、加強注意環境清潔（七股含科本部）。</p>
+          </div>
+
+          <button type="button" onclick="openAwardDashboard()" class="w-full lg:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-900 font-black text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 animate-float">
+            <i class="fa-solid fa-trophy text-base"></i>
+            <span>開啟「分數狀態儀表板」（開獎）</span>
+          </button>
+        </div>
+
+        <!-- Toolbar: Scope + Calc Mode + Refresh -->
+        <div class="pt-3 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-600">檢視範圍：</span>
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button type="button" id="scope-month" onclick="setStatsScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition">當月單月</button>
+                <button type="button" id="scope-cumulative" onclick="setStatsScope('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">1月~當月累計</button>
+                <button type="button" id="scope-annual" onclick="setStatsScope('annual')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">116年全年</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-600">計分模式：</span>
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button type="button" id="mode-all" onclick="setCalcMode('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition">標準6評委平均</button>
+                <button type="button" id="mode-trimmed" onclick="setCalcMode('trimmed')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">去頭去尾</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="refreshDashboardData()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-primary border border-sky-200 text-xs font-bold transition flex items-center justify-center gap-1.5 self-start xl:self-auto">
+            <i class="fa-solid fa-rotate"></i>
+            <span>重新整理</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">本月評分筆數進度</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-total-submissions" class="text-2xl font-black text-brand-primary font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 42 筆</span>
+          </div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-progress-bar" class="bg-brand-primary h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">已完成評分之評委</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-completed-judges" class="text-2xl font-black text-emerald-600 font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 7 位</span>
+          </div>
+          <p id="kpi-pending-judges" class="text-[11px] text-slate-500 mt-1.5 truncate">尚未完成評分</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">目前最高加權平均</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-highest-score" class="text-2xl font-black text-amber-600 font-mono">--</span>
+            <span id="kpi-highest-unit" class="text-xs font-bold text-slate-600">尚無資料</span>
+          </div>
+          <p id="kpi-scope-hint" class="text-[11px] text-slate-400 mt-1.5">116年1月</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">全年度已紀錄月份數</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-active-months" class="text-2xl font-black text-indigo-600 font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 12 個月</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">同分依「項目一(個資40%)」比序</p>
+        </div>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-amber-500"></i>
+            <span id="leaderboard-title">116年1月 總排名榜單</span>
+          </h3>
+          <span id="leaderboard-formula-pill" class="px-3 py-1 rounded-full bg-brand-tint text-brand-primary text-xs font-bold">單月加權平均：個資40% + 清潔20% + 設備20% + 布置10% + 整齊10%</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold border-b border-slate-200">
+                <th class="py-3 px-4 w-16 text-center">名次</th>
+                <th class="py-3 px-4">股別</th>
+                <th id="leaderboard-count-th" class="py-3 px-3 text-center">已收評數</th>
+                <th class="py-3 px-2 text-center">項目一<br><span class="text-[10px] font-normal text-slate-400">個資(40%)</span></th>
+                <th class="py-3 px-2 text-center">項目二<br><span class="text-[10px] font-normal text-slate-400">清潔(20%)</span></th>
+                <th class="py-3 px-2 text-center">項目三<br><span class="text-[10px] font-normal text-slate-400">設備(20%)</span></th>
+                <th class="py-3 px-2 text-center">項目四<br><span class="text-[10px] font-normal text-slate-400">布置(10%)</span></th>
+                <th class="py-3 px-2 text-center">項目五<br><span class="text-[10px] font-normal text-slate-400">整齊(10%)</span></th>
+                <th class="py-3 px-4 text-right">加權平均</th>
+                <th class="py-3 px-4 text-center">名次</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 7x7 Cross Scoring Matrix -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-table-cells text-brand-primary"></i>
+            <span id="matrix-title">116年1月 7 × 7 交叉評分明細矩陣</span>
+          </h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-brand-primary text-white">
+                <th class="py-3 px-3 text-left font-bold border-r border-white/15 min-w-[96px]">受評 ＼ 評委</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">一股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">二股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">三股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">四股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">五股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">六股</th>
+                <th class="py-3 px-2 font-bold min-w-[76px]">七股</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Remarks List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-brand-primary"></i>
+            <span>評委現場觀察備註彙整</span>
+          </h3>
+        </div>
+        <div id="remarks-list-container" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+    高雄營運處第一企業客戶科 ｜ 116年度辦公室環境整潔競賽評分統計系統（七股含科本部人員）
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: RUBRIC ZOOM (評分基準放大視窗)                                   -->
+  <!-- ===================================================================== -->
+  <div id="rubric-modal" onclick="if(event.target===this)closeRubricModal()" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[62] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop-in">
+      <div class="bg-gradient-to-r from-brand-dark to-brand-primary text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="rubric-modal-num" class="px-2.5 py-0.5 rounded-md bg-white/20 text-xs font-extrabold">項目一</span>
+          <span id="rubric-modal-weight" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">加權 40%</span>
+        </div>
+        <button type="button" onclick="closeRubricModal()" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <h3 id="rubric-modal-title" class="text-xl font-black text-slate-800">評分項目名稱</h3>
+        <div class="space-y-3 text-sm leading-relaxed">
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="font-extrabold text-emerald-800 mb-1">【優秀 90~100 分】</div>
+            <p id="rubric-desc-excellent" class="text-emerald-950"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="font-extrabold text-amber-800 mb-1">【良好 70~89 分】</div>
+            <p id="rubric-desc-good" class="text-amber-950"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="font-extrabold text-rose-800 mb-1">【需改善 69 分以下】</div>
+            <p id="rubric-desc-poor" class="text-rose-950"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button type="button" id="rubric-apply-95" onclick="applyRubricScore(95)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">套用 95 分</button>
+          <button type="button" id="rubric-apply-82" onclick="applyRubricScore(82)" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition">套用 82 分</button>
+          <button type="button" id="rubric-apply-65" onclick="applyRubricScore(65)" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition">套用 65 分</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: AWARD DASHBOARD (分數狀態儀表板 + 開獎BGM + 彩帶)                -->
+  <!-- ===================================================================== -->
+  <div id="award-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="relative z-10 w-full max-w-4xl bg-gradient-to-b from-slate-900 via-[#102A3D] to-slate-950 border border-amber-400/40 rounded-3xl shadow-2xl overflow-hidden text-white my-auto animate-pop-in">
+      <div class="px-5 sm:px-7 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/25">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-950 flex items-center justify-center text-xl shadow-lg">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <p class="text-[11px] text-amber-300 font-bold tracking-widest uppercase">高雄營運處第一企業客戶科</p>
+              <span id="award-stage-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[10px] font-bold">本月含階段獎勵</span>
+            </div>
+            <h2 id="award-title-label" class="text-lg sm:text-2xl font-black tracking-wide">116年1月 榮譽榜</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleBgmMute()" id="btn-bgm-toggle" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold flex items-center gap-1.5 transition">
+            <i id="bgm-icon" class="fa-solid fa-volume-high text-amber-300"></i>
+            <span id="bgm-text">BGM 播放中</span>
+          </button>
+          <button type="button" onclick="replayAwardBgm()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span class="hidden sm:inline">重播BGM</span>
+          </button>
+          <button type="button" onclick="closeAwardDashboard()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 pt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
+          <button type="button" id="award-scope-month" onclick="setStatsScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition">當月單月</button>
+          <button type="button" id="award-scope-cumulative" onclick="setStatsScope('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">1月~當月累計</button>
+          <button type="button" id="award-scope-annual" onclick="setStatsScope('annual')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">116年全年</button>
+        </div>
+        <span id="award-formula-hint" class="text-[11px] text-sky-200/80"></span>
+      </div>
+
+      <div class="p-5 sm:p-7 space-y-6">
+        <div id="award-empty-notice" class="hidden text-center py-10 text-slate-300 space-y-2">
+          <i class="fa-solid fa-chart-simple text-4xl text-slate-500"></i>
+          <p class="text-base font-bold">目前尚無任何評分紀錄</p>
+          <p class="text-xs text-slate-400">請先進行評分，或由管理員於控制面板載入測試資料預覽開獎畫面。</p>
+        </div>
+
+        <div id="award-podium-container" class="grid grid-cols-3 gap-2.5 sm:gap-5 items-end pt-4">
+          <div class="flex flex-col items-center">
+            <div class="text-2xl sm:text-3xl mb-1">🥈</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-slate-200 to-slate-400 text-slate-900 p-3 sm:p-5 text-center shadow-lg border-t-4 border-white h-36 sm:h-44 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-slate-700">第二名｜亞軍</span>
+              <div id="p2-unit" class="text-xl sm:text-3xl font-black mt-1">--</div>
+              <div id="p2-score" class="text-sm sm:text-lg font-mono font-extrabold text-brand-dark mt-0.5">-- 分</div>
+            </div>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="text-3xl sm:text-5xl mb-1 animate-bounce">👑</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-amber-200 via-yellow-400 to-amber-500 text-slate-950 p-3 sm:p-6 text-center shadow-2xl border-t-4 border-yellow-100 h-44 sm:h-56 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-black tracking-wider text-amber-950">第一名｜冠軍</span>
+              <div id="p1-unit" class="text-2xl sm:text-4xl font-black mt-1">--</div>
+              <div id="p1-score" class="text-base sm:text-xl font-mono font-black text-slate-900 mt-0.5">-- 分</div>
+            </div>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="text-2xl sm:text-3xl mb-1">🥉</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-orange-200 to-amber-700 text-white p-3 sm:p-5 text-center shadow-lg border-t-4 border-orange-100 h-32 sm:h-36 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-orange-100">第三名｜季軍</span>
+              <div id="p3-unit" class="text-xl sm:text-3xl font-black mt-1">--</div>
+              <div id="p3-score" class="text-sm sm:text-lg font-mono font-extrabold text-amber-100 mt-0.5">-- 分</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="award-others-container" class="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] font-bold text-slate-400 mb-2 flex items-center justify-between">
+            <span>其他股別排名與分數</span>
+            <span id="award-calc-note" class="text-amber-300/80">6 評委平均</span>
+          </div>
+          <div id="award-others-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CLEAR DATA CONFIRMATION (清除資料確認)                           -->
+  <!-- ===================================================================== -->
+  <div id="clear-data-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[66] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 animate-fade-in space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-800">清除評分資料確認</h3>
+          <p class="text-xs text-slate-500">建議清除前先點擊「備份資料（JSON＋Excel）」留存</p>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">請輸入「<span class="text-rose-600">確認清除</span>」以啟用按鈕：</label>
+        <input type="text" id="clear-confirm-input" oninput="updateClearButtonsState()" placeholder="請輸入：確認清除" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+      <div class="space-y-2">
+        <button type="button" id="btn-clear-month" disabled onclick="executeClearCurrentMonth()" class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold text-left transition flex items-center justify-between opacity-40 cursor-not-allowed">
+          <span>僅清除目前月份（<span id="clear-modal-month-name">116年1月</span>）</span>
+          <i class="fa-solid fa-eraser"></i>
+        </button>
+        <button type="button" id="btn-clear-all" disabled onclick="executeClearAllMonths()" class="w-full px-4 py-3 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-bold text-left transition flex items-center justify-between opacity-40 cursor-not-allowed">
+          <span>清除全部 12 個月所有資料</span>
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+      <div class="text-right">
+        <button type="button" onclick="closeClearDataModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: SCORE DETAIL (評分明細檢視)                                      -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[63] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-brand-primary text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="detail-modal-title" class="font-bold text-base">評分明細</h3>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="detail-modal-content" class="p-5 space-y-3 text-sm"></div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between">
+        <div id="detail-modal-unlock-wrap"></div>
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: RULES (競賽規範)                                                 -->
+  <!-- ===================================================================== -->
+  <div id="rules-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[63] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-bold text-brand-dark"><i class="fa-solid fa-scroll mr-1.5"></i>116年度競賽評分原則與空間規範</h3>
+        <button type="button" onclick="toggleRulesModal(false)" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+        <div class="p-3 rounded-xl bg-brand-tint/70 border border-brand-light/30">
+          <p class="font-bold text-brand-dark mb-1">1. 編組與交叉迴避原則</p>
+          <p>科本部人員併入「七股」共同受評。每股推派乙名評委，<strong>僅能評分其他六股（禁止評分己股）</strong>。評分期間：116年1月～116年12月每月辦理一次。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">2. 公共空間與物品擺放規範</p>
+          <ul class="space-y-1 list-disc list-inside text-slate-600">
+            <li>無人座位盡量不放私人物品，公共物品請擺放整齊（會議室不在此限）。</li>
+            <li>空紙箱請各股自行預留數量並收納於股內，勿擺放至會議室或公共空間。</li>
+            <li>嚴格禁止將私人物品堆置於機房或會議室。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <p class="font-bold text-amber-900 mb-1">3. 資安與清潔豁免</p>
+          <ul class="space-y-1 list-disc list-inside text-amber-900/80">
+            <li><strong>個資安全（40%）：</strong>機敏文件須收納於抽屜或文件匣並清晰標示上鎖，嚴禁外露。</li>
+            <li><strong>清潔工具豁免：</strong>抹布、清潔劑等必要清潔用具不納入評分。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-4 text-right">
+        <button type="button" onclick="toggleRulesModal(false)" class="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CLOUD GAS SYNC (雲端同步設定)                                    -->
+  <!-- ===================================================================== -->
+  <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[63] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 my-auto max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up text-brand-primary text-xl"></i>
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Google 試算表雲端多人同步設定</h3>
+            <p class="text-xs text-slate-500">已支援 116年1月～12月 多月份欄位同步</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App 網址</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxxx/exec" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-primary" />
+          <button type="button" onclick="saveCloudUrl()" class="px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold whitespace-nowrap">儲存並連線</button>
+        </div>
+        <button type="button" onclick="clearCloudUrl()" class="mt-1.5 text-xs text-rose-600 hover:underline">清除網址切回本機模式</button>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Google Apps Script 後端程式碼 (Code.gs)</span>
+          <button type="button" onclick="copyGasCode()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">一鍵複製 Code.gs</button>
+        </div>
+        <textarea id="gas-code-template" readonly rows="8" class="w-full rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] p-3 focus:outline-none">function doGet(e) {
+  const sheet = getOrCreateSheet();
+  const rows = sheet.getDataRange().getValues();
+  const records = [];
+  for (let i = 1; i &lt; rows.length; i++) {
+    if (rows[i][0]) {
+      records.push({
+        key: rows[i][0],
+        month: rows[i][1] || '116年1月',
+        judgeUnit: String(rows[i][2]),
+        judgeName: rows[i][3] || '',
+        targetUnit: String(rows[i][4]),
+        c1: Number(rows[i][5]),
+        c2: Number(rows[i][6]),
+        c3: Number(rows[i][7]),
+        c4: Number(rows[i][8]),
+        c5: Number(rows[i][9]),
+        weightedTotal: Number(rows[i][10]),
+        remark: rows[i][11] || '',
+        locked: Boolean(rows[i][12]),
+        updatedAt: rows[i][13] || ''
+      });
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', records: records }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const sheet = getOrCreateSheet();
+    if (payload.action === 'clearAll') {
+      sheet.clear();
+      sheet.appendRow(['Key','月份','評委股別','評委姓名','受評股別','個資(40%)','清潔(20%)','設備(20%)','布置(10%)','整齊(10%)','加權總分','備註','已鎖定','更新時間']);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'clearedAll' })).setMimeType(ContentService.MimeType.JSON);
+    }
+    const items = payload.records || [];
+    const data = sheet.getDataRange().getValues();
+    items.forEach(function(rec) {
+      if (!rec || !rec.key) return;
+      let rowIndex = -1;
+      for (let i = 1; i &lt; data.length; i++) {
+        if (data[i][0] === rec.key) { rowIndex = i + 1; break; }
+      }
+      const rowValues = [rec.key, rec.month, rec.judgeUnit, rec.judgeName, rec.targetUnit, rec.c1, rec.c2, rec.c3, rec.c4, rec.c5, rec.weightedTotal, rec.remark || '', rec.locked ? true : false, rec.updatedAt];
+      if (rowIndex &gt; 0) {
+        sheet.getRange(rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+      } else {
+        sheet.appendRow(rowValues);
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ status: 'saved' })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('整潔競賽評分紀錄_116');
+  if (!sheet) {
+    sheet = ss.insertSheet('整潔競賽評分紀錄_116');
+    sheet.appendRow(['Key','月份','評委股別','評委姓名','受評股別','個資(40%)','清潔(20%)','設備(20%)','布置(10%)','整齊(10%)','加權總分','備註','已鎖定','更新時間']);
+  }
+  return sheet;
+}</textarea>
+      </div>
+    </div>
+  </div>
+
+    <!-- ===================================================================== -->
   <!-- MODAL 8: FINAL SUBMIT CONFIRMATION (全數填畢送出確認)                   -->
   <!-- ===================================================================== -->
   <div id="final-submit-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[65] hidden items-center justify-center p-4">
@@ -839,16 +1316,17 @@
       const vDash = document.getElementById('view-dashboard');
       const tJudge = document.getElementById('tab-judge');
       const tDash = document.getElementById('tab-dashboard');
+      if (!vJudge || !vDash) return;
       if (tab === 'judge') {
         vJudge.classList.remove('hidden');
         vDash.classList.add('hidden');
-        tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
-        tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
+        if (tJudge) tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
+        if (tDash) tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
       } else {
         vJudge.classList.add('hidden');
         vDash.classList.remove('hidden');
-        tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
-        tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
+        if (tDash) tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
+        if (tJudge) tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
         renderDashboard();
       }
     }
@@ -1605,6 +2083,10 @@
     function openAwardDashboard() {
       renderAwardModalContent();
       const m = document.getElementById('award-modal');
+      if (!m) {
+        showToast('找不到開獎儀表板視窗元素', 'error');
+        return;
+      }
       m.classList.remove('hidden');
       m.classList.add('flex');
       startConfetti();
@@ -1618,31 +2100,43 @@
       const standings = result.list;
       const hasAny = standings.some(function (s) { return s.rawCount > 0; });
 
-      document.getElementById('award-title-label').textContent = result.label + ' 榮譽榜';
-      document.getElementById('award-formula-hint').textContent = result.formula;
-      document.getElementById('award-calc-note').textContent = calcMode === 'all' ? '6 評委平均' : '去頭去尾平均';
+      const setText = function (id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      const toggleHidden = function (id, hide) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', hide);
+      };
 
-      document.getElementById('award-empty-notice').classList.toggle('hidden', hasAny);
-      document.getElementById('award-podium-container').classList.toggle('hidden', !hasAny);
-      document.getElementById('award-others-container').classList.toggle('hidden', !hasAny);
+      setText('award-title-label', result.label + ' 榮譽榜');
+      setText('award-formula-hint', result.formula);
+      setText('award-calc-note', calcMode === 'all' ? '6 評委平均' : '去頭去尾平均');
+
+      toggleHidden('award-empty-notice', hasAny);
+      toggleHidden('award-podium-container', !hasAny);
+      toggleHidden('award-others-container', !hasAny);
 
       if (!hasAny) return;
 
       [0, 1, 2].forEach(function (i) {
         const item = standings[i];
-        document.getElementById('p' + (i + 1) + '-unit').textContent = item && item.rawCount > 0 ? item.name : '--';
-        document.getElementById('p' + (i + 1) + '-score').textContent = item && item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '-- 分';
+        setText('p' + (i + 1) + '-unit', item && item.rawCount > 0 ? item.name : '--');
+        setText('p' + (i + 1) + '-score', item && item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '-- 分');
       });
 
-      document.getElementById('award-others-list').innerHTML = standings.slice(3).map(function (item, idx) {
-        return '<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10">' +
-          '<div class="flex items-center gap-2">' +
-          '  <span class="w-5 h-5 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold flex items-center justify-center">' + (idx + 4) + '</span>' +
-          '  <span class="font-bold text-slate-200">' + item.name + '</span>' +
-          '</div>' +
-          '<span class="font-mono font-bold text-sky-300">' + (item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '待評分') + '</span>' +
-          '</div>';
-      }).join('');
+      const othersList = document.getElementById('award-others-list');
+      if (othersList) {
+        othersList.innerHTML = standings.slice(3).map(function (item, idx) {
+          return '<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10">' +
+            '<div class="flex items-center gap-2">' +
+            '  <span class="w-5 h-5 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold flex items-center justify-center">' + (idx + 4) + '</span>' +
+            '  <span class="font-bold text-slate-200">' + item.name + '</span>' +
+            '</div>' +
+            '<span class="font-mono font-bold text-sky-300">' + (item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '待評分') + '</span>' +
+            '</div>';
+        }).join('');
+      }
     }
 
     function closeAwardDashboard() {
