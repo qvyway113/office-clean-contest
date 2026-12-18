@@ -251,7 +251,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openAwardDashboard()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
             <i class="fa-solid fa-trophy"></i>
-            <span>分數狀態儀表板（開獎）</span>
+            <span>榮譽榜</span>
           </button>
           <button onclick="refreshDashboardData()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-primary border border-sky-200 text-xs font-bold transition flex items-center gap-1.5">
             <i class="fa-solid fa-rotate"></i>
@@ -420,7 +420,7 @@
         <div>
           <h3 class="text-lg sm:text-2xl font-black text-amber-300 flex items-center gap-2">
             <i class="fa-solid fa-trophy"></i>
-            <span>整潔競賽榮譽榜（開獎儀表板）</span>
+            <span>榮譽榜</span>
           </h3>
           <p id="award-scope-subtitle" class="text-xs text-amber-100/80 mt-0.5">116年1月 單月</p>
         </div>
@@ -519,6 +519,22 @@
           </button>
         </div>
 
+        <!-- 開放填寫月份設定 -->
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-black text-sky-900 flex items-center gap-1.5">
+              <i class="fa-regular fa-calendar-check text-brand-primary"></i>
+              <span>開放評委填寫分數月份</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setAllMonthsOpen(true)" class="px-2.5 py-1 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-[11px] font-bold transition">全部開放</button>
+              <button onclick="setAllMonthsOpen(false)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-bold transition">全部關閉</button>
+            </div>
+          </div>
+          <div id="admin-open-months-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+          <p class="text-[11px] text-sky-700">※ 僅「正式評分模式」下會依此限制；「測試模式」預設全部可填寫。</p>
+        </div>
+
         <!-- 備份資料（一次同時下載 JSON + Excel/CSV） -->
         <button onclick="backupBothJSONAndExcel()" class="w-full px-4 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-sm font-black shadow-md transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-file-zipper"></i>
@@ -594,7 +610,7 @@
         <button onclick="closeRulesModal()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-6 space-y-3 text-sm text-slate-700 leading-relaxed">
-        <p><strong>1. 互評機制：</strong>共 7 個單位（一股～六股及科本部），每位評委需對「除本股外之其餘 6 個單位」進行評分，每月滿額 42 筆。</p>
+        <p><strong>1. 互評機制：</strong>共 7 個單位（一股～六股及七股(包含科本部)），每位評委需對「除本股外之其餘 6 個單位」進行評分，每月滿額 42 筆。</p>
         <p><strong>2. 加權配比：</strong>項目一 40%、項目二 20%、項目三 20%、項目四 10%、項目五 10%。</p>
         <p><strong>3. 暫存與送出：</strong>填寫單股後可先暫存；6 股皆完成後點擊正式送出即鎖定。</p>
         <p><strong>4. 計算精度：</strong>所有單項平均、加權總分與跨月平均皆採<strong>四捨五入顯示至小數點第二位</strong>。</p>
@@ -633,7 +649,7 @@
       { id: 'u4', name: '四股' },
       { id: 'u5', name: '五股' },
       { id: 'u6', name: '六股' },
-      { id: 'hq', name: '科本部' }
+      { id: 'hq', name: '七股(包含科本部)' }
     ];
 
     const CRITERIA = [
@@ -691,7 +707,7 @@
 
     // 全域狀態
     let recordsMap = {};
-    let adminConfig = { testMode: true };
+    let adminConfig = { testMode: true, openMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
     let gasWebAppUrl = '';
     let isAdminLoggedIn = false;
     let isBgmMuted = false;
@@ -756,13 +772,21 @@
       } catch (e) { recordsMap = {}; }
       try {
         const rawCfg = localStorage.getItem(STORAGE_KEY_CONFIG);
-        if (rawCfg) adminConfig = Object.assign({ testMode: true }, JSON.parse(rawCfg));
-      } catch (e) { adminConfig = { testMode: true }; }
+        if (rawCfg) {
+          adminConfig = Object.assign({ testMode: true, openMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, JSON.parse(rawCfg));
+          if (!Array.isArray(adminConfig.openMonths)) adminConfig.openMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        }
+      } catch (e) { adminConfig = { testMode: true, openMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }; }
       try {
         gasWebAppUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
-        const gasInp = document.getElementById('gas-url-input');
-        if (gasInp) gasInp.value = gasWebAppUrl;
+        const inp = document.getElementById('gas-url-input');
+        if (inp) inp.value = gasWebAppUrl;
       } catch (e) {}
+    }
+
+    function isScoringAllowedNow() {
+      if (adminConfig.testMode) return true;
+      return Array.isArray(adminConfig.openMonths) && adminConfig.openMonths.includes(currentMonth);
     }
 
     function persistRecords() {
@@ -1519,6 +1543,42 @@
       badge.className = adminConfig.testMode
         ? 'ml-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800'
         : 'ml-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800';
+      renderAdminOpenMonthsGrid();
+    }
+
+    function renderAdminOpenMonthsGrid() {
+      const grid = document.getElementById('admin-open-months-grid');
+      if (!grid) return;
+      const openList = Array.isArray(adminConfig.openMonths) ? adminConfig.openMonths : [];
+      grid.innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const m = i + 1;
+        const isOpen = openList.includes(m);
+        return `
+          <button type="button" onclick="toggleAdminOpenMonth(${m})" class="py-1.5 rounded-lg text-xs font-bold border transition ${isOpen ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-100'}">
+            ${m}月 ${isOpen ? '✓' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleAdminOpenMonth(month) {
+      if (!Array.isArray(adminConfig.openMonths)) adminConfig.openMonths = [];
+      const idx = adminConfig.openMonths.indexOf(month);
+      if (idx >= 0) adminConfig.openMonths.splice(idx, 1);
+      else adminConfig.openMonths.push(month);
+      adminConfig.openMonths.sort((a, b) => a - b);
+      saveAdminConfig();
+      renderAdminOpenMonthsGrid();
+      loadTargetUnitForm(activeTargetUnit);
+      showToast(`116年${month}月 已${idx >= 0 ? '關閉填寫' : '開放填寫'}`, 'info');
+    }
+
+    function setAllMonthsOpen(openAll) {
+      adminConfig.openMonths = openAll ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [];
+      saveAdminConfig();
+      renderAdminOpenMonthsGrid();
+      loadTargetUnitForm(activeTargetUnit);
+      showToast(openAll ? '已全部開放 1~12 月填寫分數！' : '已關閉所有月份填寫權限', openAll ? 'success' : 'warning');
     }
     function toggleAdminTestMode() {
       adminConfig.testMode = !adminConfig.testMode;
