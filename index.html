@@ -257,7 +257,7 @@
         </div>
         <h3 class="text-lg font-extrabold text-rose-800"><span id="month-closed-title">116年1月</span> 正式評分尚未開放</h3>
         <p class="text-xs sm:text-sm text-rose-700 max-w-md mx-auto leading-relaxed">
-          請通知管理員點擊右上角「<strong>管理員</strong>」（密碼 1111）開啟本月正式評分，或啟用「測試模式」自由輸入測試分數。
+          請通知管理員點擊右上角「<strong>管理員</strong>」開啟本月正式評分，或啟用「測試模式」自由輸入測試分數。
         </p>
         <button type="button" onclick="openAdminModal()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow transition">
           <i class="fa-solid fa-user-shield mr-1.5"></i>前往管理員設定
@@ -639,7 +639,6 @@
         </div>
         <div>
           <h4 class="font-bold text-slate-800 text-base">請輸入管理員密碼</h4>
-          <p class="text-xs text-slate-500 mt-0.5">密碼：<span class="font-mono font-bold text-slate-700">1111</span></p>
         </div>
         <div class="max-w-xs mx-auto flex gap-2">
           <input type="password" id="admin-password-input" onkeydown="if(event.key==='Enter'){verifyAdminPassword();}" placeholder="請輸入密碼" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-center font-mono font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500" />
@@ -1848,7 +1847,7 @@ function getOrCreateSheet() {
       if (!isAdminLoggedIn) {
         closeDetailModal();
         openAdminModal();
-        showToast('請先輸入管理員密碼 (1111) 登入！', 'info');
+        showToast('請先輸入管理員密碼登入！', 'info');
         return;
       }
       const r = recordsMap[key];
