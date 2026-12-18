@@ -3,19 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>高雄營運處第一企業客戶科｜116年度辦公室環境整潔競賽評分系統</title>
+  <title>高雄營運處第一企業客戶科｜116年度辦公室環境整潔競賽線上評分與統計系統</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            sans: ['"Noto Sans TC"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['Inter', 'monospace']
           },
           colors: {
             brand: {
@@ -23,13 +26,12 @@
               primary: '#1B4965',
               medium: '#2C6E91',
               light: '#62B6CB',
-              tint: '#EBF5FA',
-              accent: '#D97706'
+              tint: '#EBF5FA'
             }
           }
         }
       }
-    }
+    };
   </script>
   <style>
     body {
@@ -37,8 +39,7 @@
       color: #1E293B;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Custom Range Slider Styling */
-    input[type="range"] {
+    input[type="range"].score-slider {
       -webkit-appearance: none;
       appearance: none;
       height: 8px;
@@ -46,7 +47,7 @@
       background: #CBD5E1;
       outline: none;
     }
-    input[type="range"]::-webkit-slider-thumb {
+    input[type="range"].score-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 24px;
@@ -58,11 +59,11 @@
       cursor: pointer;
       transition: transform 0.15s ease;
     }
-    input[type="range"]::-webkit-slider-thumb:active {
-      transform: scale(1.18);
+    input[type="range"].score-slider::-webkit-slider-thumb:active {
+      transform: scale(1.16);
       background: #2C6E91;
     }
-    input[type="range"]::-moz-range-thumb {
+    input[type="range"].score-slider::-moz-range-thumb {
       width: 24px;
       height: 24px;
       border-radius: 50%;
@@ -71,14 +72,6 @@
       box-shadow: 0 2px 6px rgba(15, 44, 63, 0.35);
       cursor: pointer;
     }
-    /* Hide scrollbar for horizontal pill bar on mobile */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -86,193 +79,120 @@
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;
     }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container (Replaces alert) -->
-  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-[80] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Custom Confirmation Modal (Replaces confirm) -->
-  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
-      <div class="flex items-center gap-3 mb-3">
-        <div id="confirm-icon" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-        </div>
-        <h3 id="confirm-title" class="text-lg font-bold text-slate-800">確認操作</h3>
-      </div>
-      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed mb-6">確定要執行此操作嗎？</p>
-      <div class="flex justify-end gap-2.5">
-        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">取消</button>
-        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-primary hover:bg-brand-dark transition shadow-sm">確定執行</button>
-      </div>
-    </div>
+  <!-- Hidden File Input for JSON Restore -->
+  <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="handleRestoreFileSelected(event)" />
+
+  <!-- Top Test Mode Banner -->
+  <div id="top-mode-banner" class="hidden bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold py-2 px-4 text-center shadow-sm z-40 sticky top-0">
+    <i class="fa-solid fa-flask mr-1.5"></i>
+    目前為【測試模式】— 可自由輸入與修改測試分數，且送出後不會鎖定；正式開始前請管理員關閉測試模式。
   </div>
 
-  <!-- Cloud Sync Setup Modal (Google Apps Script) -->
-  <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 my-auto max-h-[92vh] overflow-y-auto animate-fade-in">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl bg-brand-tint text-brand-primary flex items-center justify-center font-bold text-lg">☁️</span>
-          <div>
-            <h3 class="text-lg font-bold text-slate-800">Google 試算表多人即時連線設定</h3>
-            <p class="text-xs text-slate-500">讓 7 位評委各自用手機連線同時評分，自動彙整至同一份雲端報表</p>
-          </div>
-        </div>
-        <button onclick="closeCloudModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <!-- Current Status Banner -->
-      <div id="cloud-status-banner" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-sm">
-          <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <span id="cloud-status-text" class="font-semibold text-slate-700">目前模式：本機單機／測試模式（資料儲存於此裝置瀏覽器）</span>
-        </div>
-        <button onclick="testCloudConnection()" id="btn-test-cloud" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition self-start sm:self-auto">
-          測試連線狀態
-        </button>
-      </div>
-
-      <!-- Input GAS Web App URL -->
-      <div class="mb-5">
-        <label class="block text-sm font-bold text-slate-700 mb-1.5">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxxx/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary" />
-          <button onclick="saveCloudUrl()" class="px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-semibold transition shrink-0 shadow-sm">
-            儲存並啟用雲端同步
-          </button>
-        </div>
-        <div class="flex items-center justify-between mt-2">
-          <p class="text-xs text-slate-500">若留空並儲存，系統將切換回「本機單機／測試模式」。</p>
-          <button onclick="clearCloudUrl()" class="text-xs font-medium text-rose-600 hover:underline">清除網址並切回本機模式</button>
-        </div>
-      </div>
-
-      <!-- 3-Step Deployment Guide -->
-      <div class="bg-brand-tint/60 rounded-xl p-4 border border-brand-light/30 mb-4">
-        <h4 class="text-sm font-bold text-brand-dark mb-2.5 flex items-center gap-1.5">
-          <span>📋 3 步驟免費啟用全科多人線上評分（無需架設伺服器）</span>
-        </h4>
-        <ol class="text-xs text-slate-700 space-y-2 list-decimal list-inside leading-relaxed">
-          <li><strong>建立 Google 試算表：</strong>開啟 <a href="https://sheets.new" target="_blank" class="text-brand-medium underline font-semibold">sheets.new</a> 新增一份試算表，點選上方選單「<strong>擴充功能</strong>」→「<strong>Apps Script</strong>」。</li>
-          <li><strong>貼上程式碼並部署：</strong>清空編輯器預設內容，點擊下方「一鍵複製 Code.gs」貼上並儲存；接著點右上角「<strong>部署</strong>」→「<strong>新增部署作業</strong>」→ 類型選「<strong>網頁應用程式</strong>」→ 執行身分選「<strong>我</strong>」、誰可以存取選「<strong>所有人 (Anyone)</strong>」→ 點擊部署並授權。</li>
-          <li><strong>貼上網址並分享連結：</strong>複製產生的 <code class="bg-white px-1.5 py-0.5 rounded border text-brand-primary">https://script.google.com/macros/s/.../exec</code> 網址貼入上方欄位儲存；將本 HTML 網頁上傳至 GitHub Pages 或內網，並把包含連線參數的連結傳給 7 位評委即可！</li>
-        </ol>
-        <div class="mt-3 pt-3 border-t border-brand-light/30 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs text-slate-600">已設定雲端網址後，可複製「免設定直連網址」分享給評委：</span>
-          <button onclick="copyShareableLink()" class="px-3 py-1.5 rounded-lg bg-white border border-brand-primary/30 text-brand-primary hover:bg-brand-primary hover:text-white text-xs font-semibold transition">
-            🔗 複製評委專用直連網址
-          </button>
-        </div>
-      </div>
-
-      <!-- Code.gs Copy Block -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-slate-700">Google Apps Script 後端程式碼 (Code.gs)</span>
-          <button onclick="copyGasCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            一鍵複製 Code.gs
-          </button>
-        </div>
-        <pre id="gas-code-block" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-48 font-mono select-all"></pre>
-      </div>
-    </div>
-  </div>
-
-  <!-- Rules Quick Reference Modal -->
-  <div id="rules-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto animate-fade-in">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-        <h3 class="text-lg font-bold text-brand-dark">📜 116年度競賽評分原則與空間規範</h3>
-        <button onclick="toggleRulesModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
-        <div class="p-3 rounded-xl bg-brand-tint/70 border border-brand-light/30">
-          <p class="font-bold text-brand-dark mb-1">1. 編組與交叉迴避原則</p>
-          <p class="text-xs">科本部人員併入「七股」共同受評。每股推派乙名評委，<strong>僅能評分其他六股（禁止評分己股）</strong>。評分時間：116年1月29日（五）14:00。</p>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <p class="font-bold text-slate-800 mb-1">2. 公共空間與物品擺放規範</p>
-          <ul class="text-xs space-y-1 list-disc list-inside text-slate-600">
-            <li>無人座位盡量不放私人物品，公共物品請擺放整齊（會議室不在此限）。</li>
-            <li>空紙箱請各股自行預留數量並收納於股內，勿擺放至會議室或公共空間（1/22前領取、1/25後美智姐回收）。</li>
-            <li>嚴格禁止將私人物品堆置於機房或會議室。</li>
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
-          <p class="font-bold text-amber-900 mb-1">3. 扣分重點與清潔工具豁免</p>
-          <ul class="text-xs space-y-1 list-disc list-inside text-amber-900/80">
-            <li><strong>個資安全（佔40%）：</strong>座位不應出現未妥善收納之個資或機密文件，須收納於抽屜或文件匣並清晰標示上鎖。</li>
-            <li><strong>清潔工具豁免：</strong>個人工作區域擺放必要之清潔用具（如抹布、清潔劑等），<strong>不納入評分範圍</strong>。</li>
-            <li><strong>獎勵標準：</strong>第一名 2,000 元、第二名 1,500 元、第三名 1,000 元、其餘參加獎 500 元。</li>
-          </ul>
-        </div>
-      </div>
-      <div class="mt-5 text-right">
-        <button onclick="toggleRulesModal(false)" class="px-5 py-2 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:bg-brand-dark transition">我瞭解了</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top Header & Navigation -->
+  <!-- Header -->
   <header class="bg-gradient-to-r from-brand-dark via-brand-primary to-brand-medium text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <!-- Brand Title -->
-        <div class="flex items-center justify-between">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded-md bg-white/15 text-brand-light text-[11px] font-bold tracking-wider">高雄營運處第一企業客戶科</span>
+              <span id="stage-badge-header" class="hidden px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-200 text-[11px] font-bold">本月含階段獎勵</span>
               <span id="header-sync-badge" onclick="openCloudModal()" class="cursor-pointer px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-[11px] font-semibold flex items-center gap-1 hover:bg-amber-500/30 transition">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>本機模式
               </span>
             </div>
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-1">116年度辦公室環境整潔競賽｜線上評分系統</h1>
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight mt-1">116年度辦公室環境整潔競賽｜線上評分與統計系統</h1>
           </div>
-          <!-- Mobile Quick Action Buttons -->
-          <div class="flex sm:hidden items-center gap-1.5">
-            <button onclick="toggleRulesModal(true)" title="競賽規範" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+
+          <!-- Mobile Quick Buttons -->
+          <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openAwardDashboard()" class="px-2.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition flex items-center gap-1">
+              <i class="fa-solid fa-trophy"></i>
+              <span>開獎</span>
             </button>
-            <button onclick="openCloudModal()" title="雲端連線設定" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+            <button type="button" onclick="openAdminModal()" class="px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow transition flex items-center gap-1">
+              <i class="fa-solid fa-user-shield"></i>
+              <span>管理</span>
             </button>
           </div>
         </div>
 
-        <!-- Navigation Tabs & Desktop Actions -->
-        <div class="flex items-center justify-between sm:justify-end gap-2">
-          <nav class="flex bg-brand-dark/50 p-1 rounded-xl border border-white/10 w-full sm:w-auto">
-            <button id="tab-judge" onclick="switchTab('judge')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm">
-              <span>📝 評委現場評分</span>
-            </button>
-            <button id="tab-dashboard" onclick="switchTab('dashboard')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white">
-              <span>🏆 即時統計戰情室</span>
-              <span id="nav-total-count" class="px-1.5 py-0.2 rounded-full bg-brand-light/30 text-white text-[11px]">0/42</span>
-            </button>
-          </nav>
-
-          <div class="hidden sm:flex items-center gap-1.5">
-            <button onclick="toggleRulesModal(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition flex items-center gap-1">
-              <span>📜 規範</span>
-            </button>
-            <button onclick="openCloudModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition flex items-center gap-1">
-              <span>☁️ 雲端設定</span>
-            </button>
+        <!-- Global Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Month Selector -->
+          <div class="flex items-center bg-brand-dark/60 border border-white/20 rounded-xl px-2.5 py-1.5">
+            <i class="fa-regular fa-calendar-days text-amber-300 text-xs mr-1.5"></i>
+            <select id="global-month-select" onchange="handleMonthChange(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer pr-1"></select>
           </div>
+
+          <!-- Desktop Award Button -->
+          <button type="button" onclick="openAwardDashboard()" class="hidden lg:flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 text-xs sm:text-sm font-black shadow-md hover:shadow-lg transition transform active:scale-95">
+            <i class="fa-solid fa-trophy"></i>
+            <span>分數狀態儀表板（開獎）</span>
+          </button>
+
+          <!-- Desktop Admin Button -->
+          <button type="button" onclick="openAdminModal()" id="header-admin-btn" class="hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm transition">
+            <i id="header-admin-icon" class="fa-solid fa-user-shield"></i>
+            <span id="header-admin-text">管理員</span>
+          </button>
+
+          <button type="button" onclick="toggleRulesModal(true)" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>規範</span>
+          </button>
+
+          <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>雲端</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs & Month Status -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+        <div class="flex bg-brand-dark/50 p-1 rounded-xl border border-white/10 w-full sm:w-auto sm:min-w-[320px]">
+          <button type="button" id="tab-judge" onclick="switchTab('judge')" class="flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm">
+            <i class="fa-solid fa-clipboard-check"></i>
+            <span>評委現場評分</span>
+          </button>
+          <button type="button" id="tab-dashboard" onclick="switchTab('dashboard')" class="flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>即時統計與排名</span>
+            <span id="nav-total-count" class="px-1.5 py-0.5 rounded-full bg-brand-light/30 text-white text-[10px]">0/42</span>
+          </button>
+        </div>
+
+        <div id="month-status-pill" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/25 border border-rose-300/40 text-rose-100">
+          <i class="fa-solid fa-lock mr-1"></i>116年1月 正式評分未開放
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Container -->
+  <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
     <!-- ===================================================================== -->
@@ -283,114 +203,135 @@
       <!-- Step 1: Judge Identity Card -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">1. 選擇您所屬股別（系統將自動鎖定迴避）</label>
-              <select id="judge-unit-select" onchange="handleJudgeIdentityChange()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-brand-primary/30 bg-brand-tint/40 text-brand-dark font-bold text-sm focus:outline-none focus:border-brand-primary transition">
-                <option value="">-- 請選擇評委所屬股別 --</option>
-                <option value="1">一股 評審委員</option>
-                <option value="2">二股 評審委員</option>
-                <option value="3">三股 評審委員</option>
-                <option value="4">四股 評審委員</option>
-                <option value="5">五股 評審委員</option>
-                <option value="6">六股 評審委員</option>
-                <option value="7">七股（含科本部） 評審委員</option>
+              <label for="judge-month-select" class="block text-xs font-bold text-slate-500 mb-1">評分月份</label>
+              <select id="judge-month-select" onchange="handleMonthChange(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-amber-400/60 bg-amber-50/70 text-slate-800 font-bold text-sm focus:outline-none focus:border-amber-500 transition"></select>
+            </div>
+            <div>
+              <label for="judge-unit-select" class="block text-xs font-bold text-slate-500 mb-1">1. 評委所屬股別（己股自動迴避）</label>
+              <select id="judge-unit-select" onchange="handleJudgeIdentityChange(false)" class="w-full px-3 py-2.5 rounded-xl border-2 border-brand-primary/30 bg-brand-tint/40 text-brand-dark font-bold text-sm focus:outline-none focus:border-brand-primary transition">
+                <option value="">-- 請選擇所屬股別 --</option>
+                <option value="1">一股 評委</option>
+                <option value="2">二股 評委</option>
+                <option value="3">三股 評委</option>
+                <option value="4">四股 評委</option>
+                <option value="5">五股 評委</option>
+                <option value="6">六股 評委</option>
+                <option value="7">七股 評委（含科本部）</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">2. 評審委員姓名</label>
-              <input type="text" id="judge-name-input" oninput="handleJudgeNameInput()" placeholder="請輸入您的姓名（例：王小明）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition" />
+              <label for="judge-name-input" class="block text-xs font-bold text-slate-500 mb-1">2. 評審委員姓名</label>
+              <input type="text" id="judge-name-input" oninput="handleJudgeNameInput()" placeholder="請輸入您的姓名" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary transition" />
             </div>
           </div>
 
-          <!-- Progress Summary Box -->
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between md:justify-end gap-4 shrink-0">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between md:justify-end gap-3 shrink-0">
             <div>
-              <div class="text-xs text-slate-500 font-medium">您的評分進度</div>
-              <div class="text-lg font-extrabold text-brand-primary">
-                <span id="judge-completed-count">0</span> <span class="text-sm font-semibold text-slate-400">/ 6 股已完成</span>
+              <div class="text-[11px] text-slate-500 font-medium"><span id="judge-progress-month-label">116年1月</span> 評分進度</div>
+              <div class="text-base font-extrabold text-brand-primary">
+                <span id="judge-completed-count">0</span> <span class="text-xs font-semibold text-slate-400">/ 6 股完成</span>
               </div>
             </div>
-            <div class="w-12 h-12 rounded-full bg-brand-tint border-2 border-brand-primary/20 flex items-center justify-center">
+            <div class="w-11 h-11 rounded-full bg-brand-tint border-2 border-brand-primary/20 flex items-center justify-center">
               <span id="judge-progress-pct" class="text-xs font-extrabold text-brand-primary">0%</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Empty State Prompt if Judge Unit Not Selected -->
-      <div id="judge-unselected-placeholder" class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 sm:p-12 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-brand-tint text-brand-primary mx-auto flex items-center justify-center text-3xl mb-4">📋</div>
-        <h2 class="text-lg font-bold text-slate-800 mb-1.5">請先選擇您的「所屬股別」並輸入姓名</h2>
-        <p class="text-sm text-slate-500 max-w-md mx-auto">依競賽規定，各股評委僅能評分其他 6 個股別，系統將自動鎖定您所屬的股別以確保交叉互評公平性。</p>
+      <!-- Empty State -->
+      <div id="judge-unselected-placeholder" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 sm:p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-brand-tint text-brand-primary mx-auto flex items-center justify-center text-2xl mb-3">
+          <i class="fa-solid fa-user-check"></i>
+        </div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-800 mb-1.5">請先選擇您的「所屬股別」並輸入姓名</h2>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">依競賽規定，各股評委僅能評分其他 6 個股別，系統將自動鎖定「己股迴避」；科本部人員併入「七股」共同受評。</p>
       </div>
 
-      <!-- Active Scoring Workspace (Visible once Judge Unit is selected) -->
-      <div id="judge-workspace" class="hidden space-y-4">
+      <!-- Month Closed Notice -->
+      <div id="month-closed-notice" class="hidden bg-rose-50 rounded-2xl border-2 border-rose-200 p-8 text-center space-y-3">
+        <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 text-2xl flex items-center justify-center mx-auto">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-rose-800"><span id="month-closed-title">116年1月</span> 正式評分尚未開放</h3>
+        <p class="text-xs sm:text-sm text-rose-700 max-w-md mx-auto leading-relaxed">
+          請通知管理員點擊右上角「<strong>管理員</strong>」（密碼 1111）開啟本月正式評分，或啟用「測試模式」自由輸入測試分數。
+        </p>
+        <button type="button" onclick="openAdminModal()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow transition">
+          <i class="fa-solid fa-user-shield mr-1.5"></i>前往管理員設定
+        </button>
+      </div>
 
-        <!-- Unit Selector Pills Bar -->
+      <!-- Active Scoring Workspace -->
+      <div id="judge-workspace" class="hidden space-y-4">
+        <!-- Unit Selector Pills -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-4">
           <div class="flex items-center justify-between mb-2.5">
-            <span class="text-xs font-bold text-slate-600">選擇受評股別（點擊切換或修改已評分數）：</span>
+            <span class="text-xs font-bold text-slate-600">選擇受評股別（點擊切換）：</span>
             <span class="text-[11px] text-slate-400">己股自動鎖定迴避</span>
           </div>
-          <div id="target-unit-pills" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-            <!-- Dynamically populated 7 unit cards -->
-          </div>
+          <div id="target-unit-pills" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
         </div>
 
-        <!-- Locked Own-Unit Notice Banner (Shown if user somehow selects own unit) -->
-        <div id="own-unit-locked-banner" class="hidden bg-rose-50 border-2 border-rose-200 rounded-2xl p-8 text-center">
-          <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center text-2xl mb-3">🚫</div>
-          <h3 class="text-lg font-extrabold text-rose-800 mb-1">所屬股別，依規定迴避不評分</h3>
-          <p class="text-sm text-rose-600">您目前為「<span id="locked-own-unit-name" class="font-bold"></span>」評審委員，請點選上方其他 6 個股別進行評分。</p>
-        </div>
-
-        <!-- Scoring Form Card for Target Unit -->
-        <div id="scoring-form-container" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-          <!-- Target Unit Header -->
-          <div class="bg-slate-800 text-white px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- Scoring Form Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="bg-gradient-to-r from-slate-800 to-brand-primary text-white px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md bg-brand-light text-brand-dark text-xs font-extrabold">受評對象</span>
-                <span id="target-status-badge" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold">尚未送出</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="target-month-badge" class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold">116年1月</span>
+                <span class="px-2 py-0.5 rounded-md bg-brand-light text-brand-dark text-[11px] font-extrabold">受評對象</span>
+                <span id="target-status-badge" class="px-2 py-0.5 rounded-md bg-white/15 text-sky-100 text-[11px] font-semibold">待評分</span>
               </div>
-              <h2 id="target-unit-title" class="text-xl sm:text-2xl font-extrabold mt-1">第二股</h2>
+              <h2 id="target-unit-title" class="text-xl sm:text-2xl font-black mt-1">二股</h2>
             </div>
             <div class="flex items-baseline gap-2 bg-white/10 px-4 py-2 rounded-xl self-start sm:self-auto">
-              <span class="text-xs text-slate-300">目前加權總分：</span>
-              <span id="live-weighted-total" class="text-2xl sm:text-3xl font-black text-amber-300">85.00</span>
-              <span class="text-xs text-slate-300">/ 100 分</span>
+              <span class="text-xs text-slate-200">即時加權總分：</span>
+              <span id="live-weighted-total" class="text-2xl sm:text-3xl font-black text-amber-300 font-mono">85.00</span>
+              <span class="text-xs text-slate-200">分</span>
             </div>
           </div>
 
-          <!-- 5 Weighted Criteria Items -->
-          <div id="criteria-list" class="divide-y divide-slate-100 p-4 sm:p-6 space-y-6">
-            <!-- Dynamically rendered 5 criteria blocks -->
+          <div class="bg-amber-50 border-b border-amber-200/80 px-4 sm:px-6 py-2 text-xs text-amber-900">
+            <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>
+            <strong>評分提醒：</strong>清潔工具（抹布、清潔劑）不納入評分；若有個資外露、機房/會議室堆置私人物品或空紙箱佔用公共空間請酌予扣分。
           </div>
 
-          <!-- Judge Remarks / Deduction Notes -->
+          <!-- Locked Banner -->
+          <div id="locked-record-banner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+            <div class="flex items-center gap-2 font-bold">
+              <i class="fa-solid fa-lock text-emerald-600"></i>
+              <span>此筆評分已送出並鎖定，評委端無法自行修改。如需更正，請管理員於 7×7 矩陣點擊解鎖。</span>
+            </div>
+            <button type="button" id="banner-unlock-btn" onclick="adminUnlockCurrentPair()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+              <i class="fa-solid fa-lock-open mr-1"></i>重新開放修改
+            </button>
+          </div>
+
+          <!-- 5 Criteria -->
+          <div id="criteria-list" class="divide-y divide-slate-100 p-4 sm:p-6 space-y-5"></div>
+
+          <!-- Remark -->
           <div class="px-4 sm:px-6 pb-5">
-            <label class="block text-sm font-bold text-slate-700 mb-1.5">評委現場備註 / 優缺點紀錄（選填）</label>
-            <textarea id="judge-remark-input" rows="2" placeholder="例如：桌面整潔無個資外露，但後方走道空紙箱建議再收納整齊..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary"></textarea>
+            <label for="judge-remark-input" class="block text-xs font-bold text-slate-700 mb-1.5">評委現場備註 / 優缺點紀錄（選填）</label>
+            <textarea id="judge-remark-input" rows="2" placeholder="例如：桌面整潔無個資外露，後方走道空紙箱建議再收納..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"></textarea>
           </div>
 
-          <!-- Sticky Bottom Action Bar -->
+          <!-- Actions -->
           <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="text-xs text-slate-500 flex items-center gap-1.5">
-              <span>💡 提示：清潔工具（抹布、清潔劑等）不納入評分範圍。</span>
-            </div>
+            <div id="submit-hint-text" class="text-xs text-slate-500">送出後將自動跳轉至下一個尚未評分的股別</div>
             <div class="flex items-center gap-2.5 w-full sm:w-auto">
-              <button type="button" onclick="resetCurrentTargetForm()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold transition">
-                重設分數
+              <button type="button" id="reset-form-btn" onclick="resetCurrentTargetForm()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold transition">
+                重設預設值
               </button>
-              <button type="button" id="btn-submit-score" onclick="submitTargetScore()" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
-                <span>✅ 儲存並送出本股評分</span>
+              <button type="button" id="submit-score-btn" onclick="submitTargetScore()" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>儲存並送出本股評分</span>
               </button>
             </div>
           </div>
         </div>
-
       </div>
     </section>
 
@@ -399,10 +340,2065 @@
     <!-- ===================================================================== -->
     <section id="view-dashboard" class="hidden space-y-5 animate-fade-in">
 
-      <!-- Dashboard Control & Settings Bar -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <!-- Control Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="dash-scope-badge" class="px-2.5 py-0.5 rounded-lg bg-brand-tint text-brand-primary text-sm font-extrabold">116年1月</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-brand-dark">即時統計與排名榜單</h2>
+              <span id="dash-stage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-extrabold">本月含階段獎勵</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">透過每月定期評分，讓各股有機會發揮創意、持續加強環境整潔與個資安全維護（七股含科本部）。</p>
+          </div>
+
+          <button type="button" onclick="openAwardDashboard()" class="w-full lg:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 animate-float">
+            <i class="fa-solid fa-trophy text-base"></i>
+            <span>開啟「分數狀態儀表板」（開獎＋BGM）</span>
+          </button>
+        </div>
+
+        <!-- View Scope & Calc Mode -->
+        <div class="pt-3 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-600">檢視範圍：</span>
+              <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 border border-slate-200 gap-0.5">
+                <button type="button" id="dash-scope-month" onclick="setStatsScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition">當月單月</button>
+                <button type="button" id="dash-scope-cumulative" onclick="setStatsScope('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">1月～當月累計</button>
+                <button type="button" id="dash-scope-annual" onclick="setStatsScope('annual')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">116年全年平均</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-600">單月平均：</span>
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button type="button" id="mode-all" onclick="setCalcMode('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition">6 評委平均</button>
+                <button type="button" id="mode-trimmed" onclick="setCalcMode('trimmed')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">去頭去尾</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="refreshDashboardData()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-primary border border-sky-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate"></i><span>重新整理</span>
+            </button>
+            <button type="button" onclick="exportCSVReport()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel"></i><span>匯出 CSV</span>
+            </button>
+            <button type="button" onclick="backupAllDataJSON()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-download"></i><span>備份 JSON</span>
+            </button>
+            <button type="button" onclick="triggerRestoreJSON()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-upload"></i><span>還原 JSON</span>
+            </button>
+            <button type="button" onclick="loadMockDemoData()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles"></i><span>載入模擬資料(1~4月)</span>
+            </button>
+            <button type="button" onclick="openClearDataModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-trash-can"></i><span>清除資料</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">本月評分筆數進度</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-total-submissions" class="text-2xl font-black text-brand-primary font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 42 筆</span>
+          </div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-progress-bar" class="bg-brand-primary h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">本月完評之評委</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-completed-judges" class="text-2xl font-black text-emerald-600 font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 7 位</span>
+          </div>
+          <p id="kpi-pending-judges" class="text-[11px] text-slate-500 mt-1.5 truncate">尚未完成評分</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">目前最高平均分數</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-highest-score" class="text-2xl font-black text-amber-600 font-mono">--</span>
+            <span id="kpi-highest-unit" class="text-xs font-bold text-slate-600">尚無資料</span>
+          </div>
+          <p id="kpi-scope-hint" class="text-[11px] text-slate-400 mt-1.5">當月單月排名</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">全年度已紀錄月份</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-active-months" class="text-2xl font-black text-indigo-600 font-mono">0</span>
+            <span class="text-xs text-slate-400 font-semibold">/ 12 個月</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">同分依項目一(個資40%)比序</p>
+        </div>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-amber-500"></i>
+            <span id="leaderboard-title">116年1月 總排名榜單</span>
+          </h3>
+          <span id="leaderboard-formula-pill" class="px-3 py-1 rounded-full bg-brand-tint text-brand-primary text-xs font-bold">單月加權平均：個資40% + 清潔20% + 設備20% + 布置10% + 整齊10%</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold border-b border-slate-200">
+                <th class="py-3 px-4 w-16 text-center">名次</th>
+                <th class="py-3 px-4">股別</th>
+                <th id="leaderboard-count-th" class="py-3 px-3 text-center">已收評數</th>
+                <th class="py-3 px-2 text-center">項目一<br /><span class="text-[10px] font-normal text-slate-400">個資(40%)</span></th>
+                <th class="py-3 px-2 text-center">項目二<br /><span class="text-[10px] font-normal text-slate-400">清潔(20%)</span></th>
+                <th class="py-3 px-2 text-center">項目三<br /><span class="text-[10px] font-normal text-slate-400">設備(20%)</span></th>
+                <th class="py-3 px-2 text-center">項目四<br /><span class="text-[10px] font-normal text-slate-400">布置(10%)</span></th>
+                <th class="py-3 px-2 text-center">項目五<br /><span class="text-[10px] font-normal text-slate-400">整齊(10%)</span></th>
+                <th class="py-3 px-4 text-right">加權平均</th>
+                <th class="py-3 px-4 text-center">評定名次</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 7x7 Cross Scoring Matrix -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-table-cells text-brand-primary"></i>
+            <span id="matrix-title">116年1月 7 × 7 交叉評分明細矩陣</span>
+          </h3>
+          <span class="text-xs text-slate-500">點擊分數檢視明細與備註（帶 <i class="fa-solid fa-lock text-amber-600"></i> 表示已鎖定，管理員可解鎖重填）</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-brand-primary text-white">
+                <th class="py-3 px-3 text-left font-bold border-r border-white/15 min-w-[96px]">受評 ＼ 評委</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">一股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">二股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">三股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">四股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">五股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">六股</th>
+                <th class="py-3 px-2 font-bold min-w-[78px]">七股</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Remarks List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-brand-primary"></i>
+            <span>本月評委現場觀察備註彙整</span>
+          </h3>
+        </div>
+        <div id="remarks-list-container" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+    高雄營運處第一企業客戶科 ｜ 116年度辦公室環境整潔競賽線上評分與統計系統（七股含科本部人員）
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: AWARD DASHBOARD (分數狀態儀表板 + 開獎 BGM + 彩帶動畫)          -->
+  <!-- ===================================================================== -->
+  <div id="award-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="relative z-10 w-full max-w-4xl bg-gradient-to-b from-slate-900 via-[#102A3D] to-slate-950 border border-amber-400/40 rounded-3xl shadow-2xl overflow-hidden text-white my-auto animate-pop-in">
+      <!-- Top Bar -->
+      <div class="px-5 sm:px-7 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/25">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-950 flex items-center justify-center text-xl shadow-lg">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-amber-300 font-bold tracking-widest">高雄營運處第一企業客戶科</p>
+            <h2 class="text-lg sm:text-2xl font-black tracking-wide flex flex-wrap items-center gap-2">
+              <span id="award-title-label">116年1月 榮譽榜</span>
+              <span id="award-stage-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-200 text-xs font-bold">本月含階段獎勵</span>
+            </h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleBgmMute()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold flex items-center gap-1.5 transition">
+            <i id="bgm-icon" class="fa-solid fa-volume-high text-amber-300"></i>
+            <span id="bgm-text">BGM 播放中</span>
+          </button>
+          <button type="button" onclick="replayAwardBgm()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span class="hidden sm:inline">重播</span>
+          </button>
+          <button type="button" onclick="closeAwardDashboard()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scope Switch Inside Award Modal -->
+      <div class="px-5 sm:px-7 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="inline-flex flex-wrap rounded-full bg-white/10 p-1 border border-white/15 gap-0.5">
+          <button type="button" id="award-scope-month" onclick="setStatsScope('month')" class="px-3 py-1 rounded-full font-bold bg-amber-400 text-slate-950 transition">當月單月</button>
+          <button type="button" id="award-scope-cumulative" onclick="setStatsScope('cumulative')" class="px-3 py-1 rounded-full font-bold text-slate-200 hover:text-white transition">1月～當月累計</button>
+          <button type="button" id="award-scope-annual" onclick="setStatsScope('annual')" class="px-3 py-1 rounded-full font-bold text-slate-200 hover:text-white transition">116年全年平均</button>
+        </div>
+        <span id="award-formula-hint" class="text-sky-200/90 font-medium">計算公式：單月加權平均</span>
+      </div>
+
+      <!-- Body -->
+      <div class="p-5 sm:p-7 space-y-6">
+        <div id="award-empty-notice" class="hidden text-center py-10 text-slate-300 space-y-2">
+          <i class="fa-solid fa-chart-simple text-4xl text-slate-500"></i>
+          <p class="text-base font-bold">目前尚無任何評分紀錄</p>
+          <p class="text-xs text-slate-400">請先進行評分，或至「即時統計與排名」載入模擬測試資料預覽。</p>
+        </div>
+
+        <!-- Top 3 Podium -->
+        <div id="award-podium-container" class="grid grid-cols-3 gap-2.5 sm:gap-5 items-end pt-4">
+          <!-- 2nd Place -->
+          <div class="flex flex-col items-center">
+            <div class="text-2xl sm:text-3xl mb-1">🥈</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-slate-200 to-slate-400 text-slate-900 p-3 sm:p-5 text-center shadow-lg border-t-4 border-white h-36 sm:h-44 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-slate-700">第二名</span>
+              <div id="p2-unit" class="text-xl sm:text-3xl font-black mt-1">--</div>
+              <div id="p2-score" class="text-sm sm:text-lg font-mono font-extrabold text-brand-dark mt-0.5">-- 分</div>
+            </div>
+          </div>
+
+          <!-- 1st Place -->
+          <div class="flex flex-col items-center">
+            <div class="text-3xl sm:text-5xl mb-1 animate-bounce">👑</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-amber-200 via-yellow-400 to-amber-500 text-slate-950 p-3 sm:p-6 text-center shadow-2xl border-t-4 border-yellow-100 h-44 sm:h-56 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-black tracking-wider text-amber-950">第一名</span>
+              <div id="p1-unit" class="text-2xl sm:text-4xl font-black mt-1">--</div>
+              <div id="p1-score" class="text-base sm:text-xl font-mono font-black text-slate-900 mt-0.5">-- 分</div>
+            </div>
+          </div>
+
+          <!-- 3rd Place -->
+          <div class="flex flex-col items-center">
+            <div class="text-2xl sm:text-3xl mb-1">🥉</div>
+            <div class="w-full rounded-t-2xl bg-gradient-to-b from-orange-200 to-amber-700 text-white p-3 sm:p-5 text-center shadow-lg border-t-4 border-orange-100 h-32 sm:h-36 flex flex-col justify-center">
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-orange-100">第三名</span>
+              <div id="p3-unit" class="text-xl sm:text-3xl font-black mt-1">--</div>
+              <div id="p3-score" class="text-sm sm:text-lg font-mono font-extrabold text-amber-100 mt-0.5">-- 分</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4th to 7th Place -->
+        <div id="award-others-container" class="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] font-bold text-slate-400 mb-2 flex items-center justify-between">
+            <span>第 4～7 名排名與分數</span>
+            <span id="award-calc-note" class="text-amber-300/80">6 評委平均</span>
+          </div>
+          <div id="award-others-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ADMIN CONTROL PANEL (密碼 1111)                               -->
+  <!-- ===================================================================== -->
+  <div id="admin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-gradient-to-r from-slate-900 to-rose-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-user-shield text-amber-300 text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base">管理員控制面板</h3>
+            <p class="text-[11px] text-rose-200">管理當月正式評分開關、測試模式與解鎖權限</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Password Login View -->
+      <div id="admin-login-view" class="p-6 text-center space-y-4">
+        <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 text-2xl flex items-center justify-center mx-auto">
+          <i class="fa-solid fa-key"></i>
+        </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-lg sm:text-xl font-extrabold text-brand-dark">🏆 116年度環境整潔競賽｜即時戰情排行榜</h2>
-            <button onclick="refreshDashboardData()" title="重新整理最新分數" class="p-1.5 rounded-lg bg-brand-tint text-brand-primary hover:bg-brand-primary hover:text-white transition">
-              <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0
+          <h4 class="font-bold text-slate-800 text-base">請輸入管理員密碼</h4>
+          <p class="text-xs text-slate-500 mt-0.5">密碼：<span class="font-mono font-bold text-slate-700">1111</span></p>
+        </div>
+        <div class="max-w-xs mx-auto flex gap-2">
+          <input type="password" id="admin-password-input" onkeydown="if(event.key==='Enter'){verifyAdminPassword();}" placeholder="請輸入密碼" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-center font-mono font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <button type="button" onclick="verifyAdminPassword()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold whitespace-nowrap">驗證登入</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Controls View -->
+      <div id="admin-controls-view" class="hidden p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Test Mode Switch -->
+        <div class="bg-amber-50 rounded-xl border border-amber-200 p-4 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="font-bold text-amber-950 text-sm">測試模式開關</h4>
+            <p class="text-xs text-amber-800">開啟後頂部顯示黃色橫幅，可自由輸入測試分數且不鎖定。</p>
+          </div>
+          <button type="button" id="admin-test-mode-btn" onclick="toggleTestMode()" class="px-4 py-2 rounded-xl text-xs font-extrabold transition shadow-sm shrink-0">開啟測試模式</button>
+        </div>
+
+        <!-- Current Month Open/Close Switch -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-slate-800 text-sm">當月正式評分開關（<span id="admin-current-month-label">116年1月</span>）</h4>
+              <p class="text-xs text-slate-500">未開啟時一般評委無法進入打分；送出後自動鎖定。</p>
+            </div>
+            <button type="button" id="admin-month-toggle-btn" onclick="toggleCurrentMonthOpen()" class="px-4 py-2 rounded-xl text-xs font-extrabold transition shadow-sm shrink-0">開啟本月評分</button>
+          </div>
+          <div class="pt-2 border-t border-slate-200">
+            <p class="text-[11px] font-bold text-slate-500 mb-1.5">快速切換 1～12 月正式評分狀態：</p>
+            <div id="admin-month-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">
+            <i class="fa-solid fa-lock mr-1"></i>登出管理員
+          </button>
+          <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold">完成並關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SCORE DETAIL & ADMIN UNLOCK                                  -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-brand-primary text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="detail-modal-title" class="font-bold text-sm sm:text-base">評分明細</h3>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="detail-modal-content" class="p-5 space-y-3 text-sm"></div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-2">
+        <div id="detail-modal-unlock-wrap"></div>
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: CLEAR DATA (SECONDARY CONFIRMATION: "確認清除")               -->
+  <!-- ===================================================================== -->
+  <div id="clear-data-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 animate-fade-in space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-800">清除評分資料確認</h3>
+          <p class="text-xs text-slate-500">建議清除前先點擊「備份 JSON」留存紀錄</p>
+        </div>
+      </div>
+
+      <div>
+        <label for="clear-confirm-input" class="block text-xs font-bold text-slate-700 mb-1">請輸入「<span class="text-rose-600">確認清除</span>」四個字以啟用按鈕：</label>
+        <input type="text" id="clear-confirm-input" oninput="updateClearButtonsState()" placeholder="請輸入：確認清除" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" id="btn-clear-month" disabled onclick="executeClearCurrentMonth()" class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm font-bold text-left transition flex items-center justify-between opacity-40 cursor-not-allowed">
+          <span>僅清除目前月份（<span id="clear-modal-month-name">116年1月</span>）</span>
+          <i class="fa-solid fa-eraser"></i>
+        </button>
+        <button type="button" id="btn-clear-all" disabled onclick="executeClearAllMonths()" class="w-full px-4 py-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-sm font-bold text-left transition flex items-center justify-between opacity-40 cursor-not-allowed">
+          <span>清除全部 12 個月所有資料</span>
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+      <div class="text-right pt-1">
+        <button type="button" onclick="closeClearDataModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: RULES MODAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="rules-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-bold text-brand-dark"><i class="fa-solid fa-scroll mr-1.5"></i>116年度競賽評分原則與空間規範</h3>
+        <button type="button" onclick="toggleRulesModal(false)" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+        <div class="p-3 rounded-xl bg-brand-tint/70 border border-brand-light/30">
+          <p class="font-bold text-brand-dark mb-1">1. 編組與交叉迴避原則</p>
+          <p>科本部人員併入「七股」共同受評。每股推派乙名評委，<strong>僅能評分其他六股（禁止評分己股）</strong>。評分期間：116年1月～116年12月每月辦理一次。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">2. 公共空間與物品擺放規範</p>
+          <ul class="space-y-1 list-disc list-inside text-slate-600">
+            <li>無人座位盡量不放私人物品，公共物品請擺放整齊（會議室不在此限）。</li>
+            <li>空紙箱請各股自行預留數量並收納於股內，勿擺放至會議室或公共空間。</li>
+            <li>嚴格禁止將私人物品堆置於機房或會議室。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <p class="font-bold text-amber-900 mb-1">3. 評分重點與累計規則</p>
+          <ul class="space-y-1 list-disc list-inside text-amber-900/80">
+            <li><strong>個資安全（40%）：</strong>機敏文件須收納於抽屜或文件匣並清晰標示上鎖，嚴禁外露。</li>
+            <li><strong>清潔工具豁免：</strong>抹布、清潔劑等必要清潔用具不納入評分。</li>
+            <li><strong>累計平均：</strong>1月～當月累計平均係將各月得分加總後，嚴格除以月份數 N（未評月份以 0 分計入）。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-4 text-right">
+        <button type="button" onclick="toggleRulesModal(false)" class="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: CLOUD SYNC SETUP (GOOGLE APPS SCRIPT)                        -->
+  <!-- ===================================================================== -->
+  <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 my-auto max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up text-brand-primary text-xl"></i>
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Google 試算表雲端多人同步設定</h3>
+            <p class="text-xs text-slate-500">預設為本機模式（localStorage），亦可串接免費 Google 試算表</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="mb-4">
+        <label for="gas-url-input" class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App 網址</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxxx/exec" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-primary" />
+          <button type="button" onclick="saveCloudUrl()" class="px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold whitespace-nowrap">儲存並連線</button>
+        </div>
+        <button type="button" onclick="clearCloudUrl()" class="mt-1.5 text-xs text-rose-600 hover:underline">清除網址切回本機模式</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Google Apps Script 後端程式碼 (Code.gs)</span>
+          <button type="button" onclick="copyGasCode()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">一鍵複製 Code.gs</button>
+        </div>
+        <textarea id="gas-code-template" readonly rows="10" class="w-full rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] p-3 focus:outline-none">function doGet(e) {
+  const sheet = getOrCreateSheet();
+  const rows = sheet.getDataRange().getValues();
+  const records = [];
+  for (let i = 1; i &lt; rows.length; i++) {
+    if (rows[i][0]) {
+      records.push({
+        key: String(rows[i][0]),
+        month: String(rows[i][1] || '116年1月'),
+        judgeUnit: String(rows[i][2]),
+        judgeName: String(rows[i][3] || ''),
+        targetUnit: String(rows[i][4]),
+        c1: Number(rows[i][5]),
+        c2: Number(rows[i][6]),
+        c3: Number(rows[i][7]),
+        c4: Number(rows[i][8]),
+        c5: Number(rows[i][9]),
+        weightedTotal: Number(rows[i][10]),
+        remark: String(rows[i][11] || ''),
+        locked: rows[i][12] === true || String(rows[i][12]) === 'true',
+        updatedAt: String(rows[i][13] || '')
+      });
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', records: records }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const sheet = getOrCreateSheet();
+    if (payload.action === 'clearAll') {
+      sheet.clear();
+      sheet.appendRow(['Key','月份','評委股別','評委姓名','受評股別','個資(40%)','清潔(20%)','設備(20%)','布置(10%)','整齊(10%)','加權總分','備註','已鎖定','更新時間']);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'clearedAll' })).setMimeType(ContentService.MimeType.JSON);
+    }
+    const items = payload.records || [];
+    const data = sheet.getDataRange().getValues();
+    items.forEach(function(rec) {
+      if (!rec || !rec.key) return;
+      let rowIndex = -1;
+      for (let i = 1; i &lt; data.length; i++) {
+        if (String(data[i][0]) === String(rec.key)) { rowIndex = i + 1; break; }
+      }
+      const rowValues = [
+        rec.key, rec.month, rec.judgeUnit, rec.judgeName, rec.targetUnit,
+        rec.c1, rec.c2, rec.c3, rec.c4, rec.c5,
+        rec.weightedTotal, rec.remark || '', Boolean(rec.locked), rec.updatedAt || ''
+      ];
+      if (rowIndex &gt; 0) {
+        sheet.getRange(rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+      } else {
+        sheet.appendRow(rowValues);
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ status: 'saved' })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('整潔競賽評分紀錄_116');
+  if (!sheet) {
+    sheet = ss.insertSheet('整潔競賽評分紀錄_116');
+    sheet.appendRow(['Key','月份','評委股別','評委姓名','受評股別','個資(40%)','清潔(20%)','設備(20%)','布置(10%)','整齊(10%)','加權總分','備註','已鎖定','更新時間']);
+  }
+  return sheet;
+}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // 1. CONSTANTS
+    const MONTHS = [
+      '116年1月', '116年2月', '116年3月', '116年4月',
+      '116年5月', '116年6月', '116年7月', '116年8月',
+      '116年9月', '116年10月', '116年11月', '116年12月'
+    ];
+
+    const UNITS = [
+      { id: '1', name: '一股' },
+      { id: '2', name: '二股' },
+      { id: '3', name: '三股' },
+      { id: '4', name: '四股' },
+      { id: '5', name: '五股' },
+      { id: '6', name: '六股' },
+      { id: '7', name: '七股' }
+    ];
+
+    const CRITERIA = [
+      {
+        id: 'c1', num: '一', title: '個資及機敏文件整理與收納', weight: 0.40, weightLabel: '40%',
+        descExcellent: '個資與機密文件妥善收納、清晰標示並上鎖，無外露風險。',
+        descGood: '多數機密文件整理良好，僅少數未妥善存放。',
+        descPoor: '個資或機密文件隨意擺放，欠缺防護且有外露風險。'
+      },
+      {
+        id: 'c2', num: '二', title: '環境清潔度', weight: 0.20, weightLabel: '20%',
+        descExcellent: '桌面、地面、座椅及鐵櫃無污漬或垃圾，整潔無異味。',
+        descGood: '整體清潔，僅有少量不顯眼之污漬或垃圾。',
+        descPoor: '有明顯污漬或垃圾堆積，日常清潔維護不足。'
+      },
+      {
+        id: 'c3', num: '三', title: '公共設備和設施維護', weight: 0.20, weightLabel: '20%',
+        descExcellent: '座位電腦、電話等設備運作正常，外觀整潔無損壞污垢。',
+        descGood: '設備可正常使用，僅有輕微使用痕跡或小瑕疵。',
+        descPoor: '多數設備損壞或保養不足，影響正常使用與效率。'
+      },
+      {
+        id: 'c4', num: '四', title: '環境布置巧思與美觀性', weight: 0.10, weightLabel: '10%',
+        descExcellent: '布置具巧思且擺放有序，視覺舒適、工作氛圍佳。',
+        descGood: '布置合理具基本美感，物品大致整齊但較缺乏巧思。',
+        descPoor: '布置混亂、物品隨意擺放，缺乏整體美感與舒適度。'
+      },
+      {
+        id: 'c5', num: '五', title: '物品整理與擺放整齊度', weight: 0.10, weightLabel: '10%',
+        descExcellent: '文件、文具及線材分類清晰、有序，桌面清爽好拿取。',
+        descGood: '物品多數整理妥當，少數稍顯凌亂但不影響工作。',
+        descPoor: '物品隨意擺放、桌面雜亂無序，影響工作便利性。'
+      }
+    ];
+
+    const STORAGE_KEYS = {
+      RECORDS: 'kao_corp1_116_records_v3',
+      IDENTITY: 'kao_corp1_116_identity_v3',
+      MONTH: 'kao_corp1_116_month_v3',
+      GAS_URL: 'kao_corp1_116_gas_url_v3',
+      ADMIN: 'kao_corp1_116_admin_v3'
+    };
+
+    const ADMIN_PASSWORD = '1111';
+
+    // 2. STATE
+    let recordsMap = {};
+    let currentMonth = '116年1月';
+    let currentJudgeUnit = '';
+    let currentJudgeName = '';
+    let activeTargetUnit = '';
+    let statsScope = 'month'; // 'month' | 'cumulative' | 'annual'
+    let calcMode = 'all';     // 'all' | 'trimmed'
+    let gasWebAppUrl = '';
+    let isAdminLoggedIn = false;
+    let adminConfig = {
+      testMode: true,
+      openMonths: {}
+    };
+
+    let audioCtx = null;
+    let bgmTimer = null;
+    let bgmStartTimeout = null;
+    let isBgmMuted = false;
+    let confettiAnimId = null;
+
+    // 3. INIT
+    document.addEventListener('DOMContentLoaded', function () {
+      initMonthSelectors();
+      loadLocalState();
+      renderCriteriaCards();
+      updateCloudStatusUI();
+      updateSystemStatusUI();
+      restoreJudgeIdentity();
+      renderDashboard();
+      if (gasWebAppUrl) {
+        syncFromCloud(true);
+      }
+    });
+
+    function initMonthSelectors() {
+      const optionsHtml = MONTHS.map(function (m) {
+        return '<option value="' + m + '" class="text-slate-800">' + m + '</option>';
+      }).join('');
+      document.getElementById('global-month-select').innerHTML = optionsHtml;
+      document.getElementById('judge-month-select').innerHTML = optionsHtml;
+    }
+
+    function loadLocalState() {
+      try {
+        const rawRec = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        if (rawRec) recordsMap = JSON.parse(rawRec) || {};
+      } catch (e) {
+        recordsMap = {};
+      }
+
+      try {
+        const rawAdmin = localStorage.getItem(STORAGE_KEYS.ADMIN);
+        if (rawAdmin) {
+          const parsed = JSON.parse(rawAdmin);
+          if (parsed && typeof parsed === 'object') {
+            adminConfig.testMode = parsed.testMode !== false;
+            adminConfig.openMonths = parsed.openMonths && typeof parsed.openMonths === 'object' ? parsed.openMonths : {};
+          }
+        }
+      } catch (e) {
+        adminConfig = { testMode: true, openMonths: {} };
+      }
+
+      try {
+        const savedMonth = localStorage.getItem(STORAGE_KEYS.MONTH);
+        if (savedMonth && MONTHS.indexOf(savedMonth) !== -1) currentMonth = savedMonth;
+      } catch (e) {}
+
+      try {
+        gasWebAppUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+      } catch (e) {
+        gasWebAppUrl = '';
+      }
+
+      document.getElementById('global-month-select').value = currentMonth;
+      document.getElementById('judge-month-select').value = currentMonth;
+      document.getElementById('gas-url-input').value = gasWebAppUrl;
+    }
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(recordsMap));
+      } catch (e) {
+        showToast('本機儲存空間已滿或受限，建議立即匯出備份', 'error');
+      }
+    }
+
+    function persistAdminConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ADMIN, JSON.stringify(adminConfig));
+      } catch (e) {}
+    }
+
+    function makeKey(month, judgeUnit, targetUnit) {
+      return month + '__' + judgeUnit + '_' + targetUnit;
+    }
+
+    function getUnitName(unitId) {
+      const found = UNITS.find(function (u) { return u.id === String(unitId); });
+      return found ? found.name : String(unitId);
+    }
+
+    function getCurrentMonthRecords() {
+      return Object.values(recordsMap).filter(function (r) {
+        return r && r.month === currentMonth;
+      });
+    }
+
+    function isScoringAllowedNow() {
+      if (adminConfig.testMode) return true;
+      return Boolean(adminConfig.openMonths[currentMonth]);
+    }
+
+    function getStageLabelText() {
+      if (statsScope === 'annual' || currentMonth === '116年12月') return '年度總評結算';
+      if (currentMonth === '116年1月' && statsScope === 'month') return '本月含階段獎勵';
+      return '';
+    }
+
+    // 4. STATUS & MONTH UI
+    function updateSystemStatusUI() {
+      const topBanner = document.getElementById('top-mode-banner');
+      topBanner.classList.toggle('hidden', !adminConfig.testMode);
+
+      const statusPill = document.getElementById('month-status-pill');
+      if (adminConfig.testMode) {
+        statusPill.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-amber-400/25 border border-amber-300/60 text-amber-100';
+        statusPill.innerHTML = '<i class="fa-solid fa-flask mr-1"></i>' + currentMonth + ' 測試模式中（不鎖定）';
+      } else if (adminConfig.openMonths[currentMonth]) {
+        statusPill.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/25 border border-emerald-300/50 text-emerald-100';
+        statusPill.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i>' + currentMonth + ' 正式評分開放中';
+      } else {
+        statusPill.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/25 border border-rose-300/40 text-rose-100';
+        statusPill.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>' + currentMonth + ' 正式評分未開放';
+      }
+
+      const stageText = getStageLabelText();
+      const headerStage = document.getElementById('stage-badge-header');
+      const dashStage = document.getElementById('dash-stage-pill');
+      const awardStage = document.getElementById('award-stage-badge');
+      [headerStage, dashStage, awardStage].forEach(function (el) {
+        if (!el) return;
+        if (stageText) {
+          el.textContent = stageText;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      const adminIcon = document.getElementById('header-admin-icon');
+      const adminText = document.getElementById('header-admin-text');
+      if (isAdminLoggedIn) {
+        adminIcon.className = 'fa-solid fa-lock-open text-amber-300';
+        adminText.textContent = '管理員(已登入)';
+      } else {
+        adminIcon.className = 'fa-solid fa-user-shield';
+        adminText.textContent = '管理員';
+      }
+
+      document.getElementById('judge-progress-month-label').textContent = currentMonth;
+      document.getElementById('target-month-badge').textContent = currentMonth;
+      document.getElementById('clear-modal-month-name').textContent = currentMonth;
+    }
+
+    function handleMonthChange(newMonth) {
+      if (MONTHS.indexOf(newMonth) === -1) return;
+      currentMonth = newMonth;
+      try { localStorage.setItem(STORAGE_KEYS.MONTH, currentMonth); } catch (e) {}
+      document.getElementById('global-month-select').value = currentMonth;
+      document.getElementById('judge-month-select').value = currentMonth;
+      updateSystemStatusUI();
+      checkJudgeAccessAndRender();
+      renderDashboard();
+      if (!document.getElementById('award-modal').classList.contains('hidden')) {
+        renderAwardModalContent();
+      }
+      showToast('已切換至「' + currentMonth + '」', 'info');
+    }
+
+    // 5. TABS & JUDGE IDENTITY
+    function switchTab(tab) {
+      const vJudge = document.getElementById('view-judge');
+      const vDash = document.getElementById('view-dashboard');
+      const tJudge = document.getElementById('tab-judge');
+      const tDash = document.getElementById('tab-dashboard');
+      if (tab === 'judge') {
+        vJudge.classList.remove('hidden');
+        vDash.classList.add('hidden');
+        tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
+        tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
+      } else {
+        vJudge.classList.add('hidden');
+        vDash.classList.remove('hidden');
+        tDash.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-brand-dark shadow-sm';
+        tJudge.className = 'flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-white/80 hover:text-white';
+        renderDashboard();
+      }
+    }
+
+    function restoreJudgeIdentity() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.IDENTITY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && saved.unit) {
+          currentJudgeUnit = String(saved.unit);
+          document.getElementById('judge-unit-select').value = currentJudgeUnit;
+        }
+        if (saved && saved.name) {
+          currentJudgeName = String(saved.name);
+          document.getElementById('judge-name-input').value = currentJudgeName;
+        }
+        if (currentJudgeUnit) handleJudgeIdentityChange(true);
+      } catch (e) {}
+    }
+
+    function handleJudgeNameInput() {
+      currentJudgeName = document.getElementById('judge-name-input').value.trim();
+      try {
+        localStorage.setItem(STORAGE_KEYS.IDENTITY, JSON.stringify({ unit: currentJudgeUnit, name: currentJudgeName }));
+      } catch (e) {}
+    }
+
+    function handleJudgeIdentityChange(isRestoring) {
+      currentJudgeUnit = document.getElementById('judge-unit-select').value;
+      handleJudgeNameInput();
+      if (currentJudgeUnit) {
+        const others = UNITS.filter(function (u) { return u.id !== currentJudgeUnit; });
+        const firstPending = others.find(function (u) { return !recordsMap[makeKey(currentMonth, currentJudgeUnit, u.id)]; });
+        activeTargetUnit = firstPending ? firstPending.id : others[0].id;
+        if (!isRestoring) {
+          showToast('已選擇「' + getUnitName(currentJudgeUnit) + '評委」，己股已自動迴避', 'info');
+        }
+      } else {
+        activeTargetUnit = '';
+      }
+      checkJudgeAccessAndRender();
+    }
+
+    function checkJudgeAccessAndRender() {
+      const placeholder = document.getElementById('judge-unselected-placeholder');
+      const closedBox = document.getElementById('month-closed-notice');
+      const workspace = document.getElementById('judge-workspace');
+
+      if (!currentJudgeUnit) {
+        placeholder.classList.remove('hidden');
+        closedBox.classList.add('hidden');
+        workspace.classList.add('hidden');
+        document.getElementById('judge-completed-count').textContent = '0';
+        document.getElementById('judge-progress-pct').textContent = '0%';
+        return;
+      }
+
+      placeholder.classList.add('hidden');
+      updateJudgeProgressUI();
+
+      if (!isScoringAllowedNow()) {
+        document.getElementById('month-closed-title').textContent = currentMonth;
+        closedBox.classList.remove('hidden');
+        workspace.classList.add('hidden');
+        return;
+      }
+
+      closedBox.classList.add('hidden');
+      workspace.classList.remove('hidden');
+      if (!activeTargetUnit || activeTargetUnit === currentJudgeUnit) {
+        const other = UNITS.find(function (u) { return u.id !== currentJudgeUnit; });
+        activeTargetUnit = other ? other.id : '';
+      }
+      renderTargetPills();
+      loadTargetUnitForm(activeTargetUnit);
+    }
+
+    function updateJudgeProgressUI() {
+      if (!currentJudgeUnit) return;
+      const done = UNITS.filter(function (u) {
+        return u.id !== currentJudgeUnit && Boolean(recordsMap[makeKey(currentMonth, currentJudgeUnit, u.id)]);
+      }).length;
+      document.getElementById('judge-completed-count').textContent = String(done);
+      document.getElementById('judge-progress-pct').textContent = Math.round((done / 6) * 100) + '%';
+    }
+
+    function renderTargetPills() {
+      const container = document.getElementById('target-unit-pills');
+      container.innerHTML = '';
+      UNITS.forEach(function (unit) {
+        const isSelf = unit.id === currentJudgeUnit;
+        const rec = recordsMap[makeKey(currentMonth, currentJudgeUnit, unit.id)];
+        const isActive = unit.id === activeTargetUnit;
+        const isLocked = Boolean(rec && rec.locked && !adminConfig.testMode);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (isSelf) {
+          btn.disabled = true;
+          btn.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed flex flex-col items-center justify-center opacity-80';
+          btn.innerHTML = '<span class="text-xs font-bold">' + unit.name + '</span><span class="text-[10px] mt-0.5"><i class="fa-solid fa-ban mr-0.5"></i>己股迴避</span>';
+        } else {
+          btn.onclick = function () {
+            activeTargetUnit = unit.id;
+            renderTargetPills();
+            loadTargetUnitForm(unit.id);
+          };
+          const cls = isActive
+            ? 'border-brand-primary ring-2 ring-brand-primary/30 bg-brand-tint shadow-sm'
+            : rec
+              ? 'border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50'
+              : 'border-slate-200 bg-white hover:border-brand-medium';
+          btn.className = 'p-2.5 rounded-xl border transition flex flex-col items-center justify-center ' + cls;
+          const statusLine = rec
+            ? '<span class="text-[11px] font-mono font-extrabold text-emerald-700 mt-0.5">' + (isLocked ? '<i class="fa-solid fa-lock mr-0.5 text-[9px]"></i>' : '') + rec.weightedTotal.toFixed(1) + '分</span>'
+            : '<span class="text-[10px] text-slate-400 mt-0.5">待評分</span>';
+          btn.innerHTML = '<span class="text-xs font-extrabold ' + (isActive ? 'text-brand-primary' : 'text-slate-700') + '">' + unit.name + '</span>' + statusLine;
+        }
+        container.appendChild(btn);
+      });
+    }
+
+    // 6. SCORING FORM
+    function renderCriteriaCards() {
+      const html = CRITERIA.map(function (item) {
+        return [
+          '<div class="pt-4 first:pt-0">',
+          '  <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">',
+          '    <div class="flex-1 space-y-1">',
+          '      <div class="flex flex-wrap items-center gap-2">',
+          '        <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white text-xs font-bold">項目' + item.num + '</span>',
+          '        <h4 class="text-sm sm:text-base font-extrabold text-slate-800">' + item.title + '</h4>',
+          '        <span class="px-2 py-0.5 rounded-full bg-sky-100 text-brand-primary text-xs font-extrabold">加權 ' + item.weightLabel + '</span>',
+          '      </div>',
+          '      <div class="text-xs text-slate-600 space-y-0.5 leading-relaxed">',
+          '        <p><span class="font-bold text-emerald-700">【優秀 90~100】</span>' + item.descExcellent + '</p>',
+          '        <p><span class="font-bold text-amber-700">【良好 70~89】</span>' + item.descGood + '</p>',
+          '        <p><span class="font-bold text-rose-700">【需改善 69以下】</span>' + item.descPoor + '</p>',
+          '      </div>',
+          '    </div>',
+          '    <div class="w-full md:w-80 bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2 shrink-0">',
+          '      <div class="flex gap-1.5">',
+          '        <button type="button" onclick="syncScoreInput(\'' + item.id + '\', 95)" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition">優秀 (95)</button>',
+          '        <button type="button" onclick="syncScoreInput(\'' + item.id + '\', 82)" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition">良好 (82)</button>',
+          '        <button type="button" onclick="syncScoreInput(\'' + item.id + '\', 65)" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition">需改善 (65)</button>',
+          '      </div>',
+          '      <div class="flex items-center gap-3">',
+          '        <input type="range" id="slider_' + item.id + '" min="0" max="100" value="85" oninput="syncScoreInput(\'' + item.id + '\', this.value)" class="score-slider flex-1" />',
+          '        <div class="flex items-center gap-1">',
+          '          <input type="number" id="input_' + item.id + '" min="0" max="100" value="85" oninput="syncScoreInput(\'' + item.id + '\', this.value)" class="w-16 text-center font-mono font-black text-base text-brand-primary bg-white border border-slate-300 rounded-lg py-1 focus:outline-none focus:ring-2 focus:ring-brand-primary" />',
+          '          <span class="text-xs font-bold text-slate-500">分</span>',
+          '        </div>',
+          '      </div>',
+          '      <div class="flex items-center justify-between text-[11px]">',
+          '        <span id="badge_' + item.id + '" class="px-2 py-0.5 rounded font-bold bg-amber-100 text-amber-800">良好 (70~89分)</span>',
+          '        <span class="text-slate-500">加權：<strong id="contrib_' + item.id + '" class="text-brand-primary font-mono">0.00</strong> 分</span>',
+          '      </div>',
+          '    </div>',
+          '  </div>',
+          '</div>'
+        ].join('');
+      }).join('');
+      document.getElementById('criteria-list').innerHTML = html;
+    }
+
+    function syncScoreInput(id, raw) {
+      let val = parseFloat(raw);
+      if (isNaN(val)) val = 0;
+      val = Math.max(0, Math.min(100, val));
+      const slider = document.getElementById('slider_' + id);
+      const input = document.getElementById('input_' + id);
+      const badge = document.getElementById('badge_' + id);
+      const contrib = document.getElementById('contrib_' + id);
+      if (slider) slider.value = String(val);
+      if (input && document.activeElement !== input) input.value = String(val);
+      if (badge) {
+        if (val >= 90) {
+          badge.textContent = '優秀 (90~100分)';
+          badge.className = 'px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800';
+        } else if (val >= 70) {
+          badge.textContent = '良好 (70~89分)';
+          badge.className = 'px-2 py-0.5 rounded font-bold bg-amber-100 text-amber-800';
+        } else {
+          badge.textContent = '需改善 (69分以下)';
+          badge.className = 'px-2 py-0.5 rounded font-bold bg-rose-100 text-rose-800';
+        }
+      }
+      const c = CRITERIA.find(function (x) { return x.id === id; });
+      if (c && contrib) contrib.textContent = (val * c.weight).toFixed(2);
+      recalcLiveTotal();
+    }
+
+    function recalcLiveTotal() {
+      let sum = 0;
+      CRITERIA.forEach(function (c) {
+        const el = document.getElementById('input_' + c.id);
+        const v = el ? (parseFloat(el.value) || 0) : 0;
+        sum += v * c.weight;
+      });
+      document.getElementById('live-weighted-total').textContent = sum.toFixed(2);
+      return Number(sum.toFixed(2));
+    }
+
+    function loadTargetUnitForm(targetId) {
+      if (!targetId) return;
+      document.getElementById('target-unit-title').textContent = targetId === '7' ? '七股（含科本部）' : getUnitName(targetId);
+      const rec = recordsMap[makeKey(currentMonth, currentJudgeUnit, targetId)];
+      const badge = document.getElementById('target-status-badge');
+      const isLocked = Boolean(rec && rec.locked && !adminConfig.testMode);
+
+      if (rec) {
+        badge.textContent = isLocked ? '已鎖定（' + rec.updatedAt + '）' : '已評分（' + rec.updatedAt + '）';
+        badge.className = isLocked
+          ? 'px-2 py-0.5 rounded-md bg-emerald-500/40 text-emerald-100 text-[11px] font-bold'
+          : 'px-2 py-0.5 rounded-md bg-sky-500/30 text-sky-100 text-[11px] font-bold';
+        CRITERIA.forEach(function (c) { syncScoreInput(c.id, rec[c.id]); });
+        document.getElementById('judge-remark-input').value = rec.remark || '';
+      } else {
+        badge.textContent = '待評分（預設 85 分）';
+        badge.className = 'px-2 py-0.5 rounded-md bg-white/15 text-sky-100 text-[11px] font-semibold';
+        CRITERIA.forEach(function (c) { syncScoreInput(c.id, 85); });
+        document.getElementById('judge-remark-input').value = '';
+      }
+      applyFormLockState(isLocked);
+    }
+
+    function applyFormLockState(isLocked) {
+      const banner = document.getElementById('locked-record-banner');
+      const unlockBtn = document.getElementById('banner-unlock-btn');
+      const submitBtn = document.getElementById('submit-score-btn');
+      const resetBtn = document.getElementById('reset-form-btn');
+      const remarkEl = document.getElementById('judge-remark-input');
+
+      banner.classList.toggle('hidden', !isLocked);
+      unlockBtn.classList.toggle('hidden', !(isLocked && isAdminLoggedIn));
+      submitBtn.disabled = isLocked;
+      resetBtn.disabled = isLocked;
+      remarkEl.disabled = isLocked;
+
+      if (isLocked) {
+        submitBtn.className = 'flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold cursor-not-allowed flex items-center justify-center gap-2';
+        submitBtn.innerHTML = '<i class="fa-solid fa-lock"></i><span>已送出並鎖定</span>';
+      } else {
+        submitBtn.className = 'flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2';
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>儲存並送出本股評分</span>';
+      }
+
+      document.querySelectorAll('#criteria-list input, #criteria-list button').forEach(function (el) {
+        el.disabled = isLocked;
+      });
+    }
+
+    function resetCurrentTargetForm() {
+      CRITERIA.forEach(function (c) { syncScoreInput(c.id, 85); });
+      document.getElementById('judge-remark-input').value = '';
+    }
+
+    function submitTargetScore() {
+      handleJudgeNameInput();
+      if (!currentJudgeUnit) return showToast('請先選擇評委所屬股別！', 'error');
+      if (!currentJudgeName) {
+        document.getElementById('judge-name-input').focus();
+        return showToast('請輸入評審委員姓名！', 'error');
+      }
+      if (!isScoringAllowedNow()) {
+        return showToast('本月正式評分尚未開放！', 'error');
+      }
+      if (!activeTargetUnit || activeTargetUnit === currentJudgeUnit) return;
+
+      const key = makeKey(currentMonth, currentJudgeUnit, activeTargetUnit);
+      const existing = recordsMap[key];
+      if (existing && existing.locked && !adminConfig.testMode) {
+        return showToast('此筆評分已鎖定，請管理員先解除鎖定再修改！', 'error');
+      }
+
+      const s = {};
+      CRITERIA.forEach(function (c) {
+        const val = parseFloat(document.getElementById('input_' + c.id).value);
+        s[c.id] = Math.max(0, Math.min(100, isNaN(val) ? 0 : val));
+      });
+      const total = recalcLiveTotal();
+      const now = new Date();
+      const timeStr =
+        String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0') + ':' +
+        String(now.getSeconds()).padStart(2, '0');
+
+      const rec = {
+        key: key,
+        month: currentMonth,
+        judgeUnit: currentJudgeUnit,
+        judgeName: currentJudgeName,
+        targetUnit: activeTargetUnit,
+        c1: s.c1, c2: s.c2, c3: s.c3, c4: s.c4, c5: s.c5,
+        weightedTotal: total,
+        remark: document.getElementById('judge-remark-input').value.trim(),
+        locked: !adminConfig.testMode,
+        updatedAt: timeStr
+      };
+
+      recordsMap[key] = rec;
+      persistRecords();
+      if (gasWebAppUrl) pushRecordsToCloud([rec]);
+
+      showToast(
+        '已儲存「' + currentMonth + '｜' + getUnitName(activeTargetUnit) + '」' + total.toFixed(2) + ' 分' + (rec.locked ? '（已鎖定）' : '（測試模式）'),
+        'success'
+      );
+
+      updateJudgeProgressUI();
+      renderTargetPills();
+      renderDashboard();
+
+      const next = UNITS.find(function (u) {
+        return u.id !== currentJudgeUnit && !recordsMap[makeKey(currentMonth, currentJudgeUnit, u.id)];
+      });
+      if (next) {
+        activeTargetUnit = next.id;
+        renderTargetPills();
+        loadTargetUnitForm(activeTargetUnit);
+      } else {
+        loadTargetUnitForm(activeTargetUnit);
+        showToast('已完成 ' + currentMonth + ' 全數 6 股評分！', 'success');
+      }
+    }
+
+    // 7. STATISTICS & RANKINGS
+    function setStatsScope(scope) {
+      statsScope = scope;
+      updateScopeButtonsUI();
+      updateSystemStatusUI();
+      renderDashboard();
+      if (!document.getElementById('award-modal').classList.contains('hidden')) {
+        renderAwardModalContent();
+      }
+    }
+
+    function updateScopeButtonsUI() {
+      ['month', 'cumulative', 'annual'].forEach(function (s) {
+        const dBtn = document.getElementById('dash-scope-' + s);
+        const aBtn = document.getElementById('award-scope-' + s);
+        const active = statsScope === s;
+        if (dBtn) {
+          dBtn.className = active
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+        if (aBtn) {
+          aBtn.className = active
+            ? 'px-3 py-1 rounded-full font-bold bg-amber-400 text-slate-950 transition'
+            : 'px-3 py-1 rounded-full font-bold text-slate-200 hover:text-white transition';
+        }
+      });
+    }
+
+    function setCalcMode(mode) {
+      calcMode = mode;
+      const bAll = document.getElementById('mode-all');
+      const bTrim = document.getElementById('mode-trimmed');
+      bAll.className = mode === 'all'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      bTrim.className = mode === 'trimmed'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      renderDashboard();
+      if (!document.getElementById('award-modal').classList.contains('hidden')) {
+        renderAwardModalContent();
+      }
+    }
+
+    function computeMonthStandings(monthStr) {
+      const mRecs = Object.values(recordsMap).filter(function (r) { return r && r.month === monthStr; });
+      return UNITS.map(function (unit) {
+        let uRecs = mRecs.filter(function (r) { return r.targetUnit === unit.id && r.judgeUnit !== unit.id; });
+        const rawCount = uRecs.length;
+        let eff = uRecs.slice();
+        if (calcMode === 'trimmed' && eff.length >= 3) {
+          eff.sort(function (a, b) { return a.weightedTotal - b.weightedTotal; });
+          eff = eff.slice(1, eff.length - 1);
+        }
+        const n = eff.length;
+        const avg = function (k) {
+          if (n === 0) return 0;
+          return eff.reduce(function (acc, r) { return acc + Number(r[k] || 0); }, 0) / n;
+        };
+        return {
+          id: unit.id,
+          name: unit.name,
+          rawCount: rawCount,
+          scoredMonths: rawCount > 0 ? 1 : 0,
+          divisor: 1,
+          avgC1: avg('c1'),
+          avgC2: avg('c2'),
+          avgC3: avg('c3'),
+          avgC4: avg('c4'),
+          avgC5: avg('c5'),
+          finalScore: avg('weightedTotal')
+        };
+      });
+    }
+
+    function computeStandingsByScope() {
+      let list = [];
+      let label = currentMonth;
+      let formula = '單月加權平均：個資40% + 清潔20% + 設備20% + 布置10% + 整齊10%';
+
+      if (statsScope === 'month') {
+        list = computeMonthStandings(currentMonth);
+      } else {
+        const endIdx = statsScope === 'annual' ? 11 : Math.max(0, MONTHS.indexOf(currentMonth));
+        const monthsSlice = MONTHS.slice(0, endIdx + 1);
+        const divisor = monthsSlice.length;
+        label = statsScope === 'annual' ? '116年全年平均' : '116年1～' + divisor + '月累計平均';
+        formula = statsScope === 'annual'
+          ? '全年平均 = (1月～12月各月得分加總) ÷ 12（未評月份以 0 計入）'
+          : '累計平均 = (1月～' + divisor + '月各月得分加總) ÷ ' + divisor + '（未評月份以 0 計入）';
+
+        list = UNITS.map(function (unit) {
+          let sumC1 = 0, sumC2 = 0, sumC3 = 0, sumC4 = 0, sumC5 = 0, sumFinal = 0;
+          let scoredMonths = 0;
+          monthsSlice.forEach(function (m) {
+            const mList = computeMonthStandings(m);
+            const st = mList.find(function (x) { return x.id === unit.id; });
+            if (st && st.rawCount > 0) {
+              sumC1 += st.avgC1;
+              sumC2 += st.avgC2;
+              sumC3 += st.avgC3;
+              sumC4 += st.avgC4;
+              sumC5 += st.avgC5;
+              sumFinal += st.finalScore;
+              scoredMonths++;
+            }
+          });
+          return {
+            id: unit.id,
+            name: unit.name,
+            rawCount: scoredMonths,
+            scoredMonths: scoredMonths,
+            divisor: divisor,
+            avgC1: sumC1 / divisor,
+            avgC2: sumC2 / divisor,
+            avgC3: sumC3 / divisor,
+            avgC4: sumC4 / divisor,
+            avgC5: sumC5 / divisor,
+            finalScore: sumFinal / divisor
+          };
+        });
+      }
+
+      list.sort(function (a, b) {
+        if (b.rawCount === 0 && a.rawCount === 0) return 0;
+        if (b.rawCount === 0) return -1;
+        if (a.rawCount === 0) return 1;
+        if (Math.abs(b.finalScore - a.finalScore) > 0.0001) return b.finalScore - a.finalScore;
+        return b.avgC1 - a.avgC1;
+      });
+
+      return { list: list, label: label, formula: formula };
+    }
+
+    function renderDashboard() {
+      updateScopeButtonsUI();
+      updateSystemStatusUI();
+
+      const mRecords = getCurrentMonthRecords();
+      const count = mRecords.length;
+      document.getElementById('nav-total-count').textContent = count + '/42';
+      document.getElementById('kpi-total-submissions').textContent = String(count);
+      document.getElementById('kpi-progress-bar').style.width = Math.min(100, Math.round((count / 42) * 100)) + '%';
+
+      const doneJudges = [];
+      const pendingJudges = [];
+      UNITS.forEach(function (u) {
+        const c = mRecords.filter(function (r) { return r.judgeUnit === u.id; }).length;
+        if (c >= 6) doneJudges.push(u.name);
+        else pendingJudges.push(u.name + '(' + c + '/6)');
+      });
+      document.getElementById('kpi-completed-judges').textContent = String(doneJudges.length);
+      document.getElementById('kpi-pending-judges').textContent =
+        pendingJudges.length === 0 ? '全科 7 位評委皆已完成！' : '待完成：' + pendingJudges.join('、');
+
+      const activeMonthsSet = new Set(Object.values(recordsMap).filter(function (r) { return r && r.month; }).map(function (r) { return r.month; }));
+      document.getElementById('kpi-active-months').textContent = String(activeMonthsSet.size);
+
+      const result = computeStandingsByScope();
+      const standings = result.list;
+
+      document.getElementById('dash-scope-badge').textContent = result.label;
+      document.getElementById('leaderboard-title').textContent = result.label + ' 總排名榜單';
+      document.getElementById('leaderboard-formula-pill').textContent = result.formula;
+      document.getElementById('kpi-scope-hint').textContent = result.label;
+      document.getElementById('leaderboard-count-th').textContent = statsScope === 'month' ? '已收評數' : '已評/總月數';
+      document.getElementById('matrix-title').textContent = currentMonth + ' 7 × 7 交叉評分明細矩陣';
+
+      if (standings[0] && standings[0].rawCount > 0) {
+        document.getElementById('kpi-highest-score').textContent = standings[0].finalScore.toFixed(2);
+        document.getElementById('kpi-highest-unit').textContent = standings[0].name + ' 領先';
+      } else {
+        document.getElementById('kpi-highest-score').textContent = '--';
+        document.getElementById('kpi-highest-unit').textContent = '尚無資料';
+      }
+
+      const rankLabels = ['第一名', '第二名', '第三名', '第四名', '第五名', '第六名', '第七名'];
+      document.getElementById('leaderboard-body').innerHTML = standings.map(function (item, idx) {
+        const has = item.rawCount > 0;
+        let rankIcon = '<span class="inline-flex w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs items-center justify-center">' + (idx + 1) + '</span>';
+        let labelPill = has
+          ? '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">' + rankLabels[idx] + '</span>'
+          : '<span class="text-xs text-slate-400">待評分</span>';
+        let rowBg = 'hover:bg-slate-50';
+
+        if (has && idx === 0) {
+          rankIcon = '<span class="inline-flex w-8 h-8 rounded-full bg-amber-100 text-amber-700 font-black text-sm border border-amber-300 items-center justify-center"><i class="fa-solid fa-crown"></i></span>';
+          labelPill = '<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">🥇 第一名</span>';
+          rowBg = 'bg-amber-50/40';
+        } else if (has && idx === 1) {
+          rankIcon = '<span class="inline-flex w-7 h-7 rounded-full bg-slate-200 text-slate-800 font-black text-xs items-center justify-center">2</span>';
+          labelPill = '<span class="px-3 py-1 rounded-full bg-slate-200 text-slate-800 text-xs font-extrabold">🥈 第二名</span>';
+        } else if (has && idx === 2) {
+          rankIcon = '<span class="inline-flex w-7 h-7 rounded-full bg-orange-100 text-orange-800 font-black text-xs items-center justify-center">3</span>';
+          labelPill = '<span class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold">🥉 第三名</span>';
+        }
+
+        const countDisplay = statsScope === 'month'
+          ? item.rawCount + '/6'
+          : item.scoredMonths + '/' + item.divisor + '月' + (item.scoredMonths < item.divisor ? '<div class="text-[10px] text-rose-500">未評' + (item.divisor - item.scoredMonths) + '月</div>' : '');
+
+        return [
+          '<tr class="' + rowBg + ' transition">',
+          '  <td class="py-3 px-4 text-center">' + rankIcon + '</td>',
+          '  <td class="py-3 px-4 font-extrabold text-slate-800">' + item.name + (item.id === '7' ? '<span class="text-[10px] text-slate-400 font-normal ml-1">(含科本部)</span>' : '') + '</td>',
+          '  <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700">' + countDisplay + '</span></td>',
+          '  <td class="py-3 px-2 text-center font-mono text-xs">' + (has ? item.avgC1.toFixed(1) : '-') + '</td>',
+          '  <td class="py-3 px-2 text-center font-mono text-xs">' + (has ? item.avgC2.toFixed(1) : '-') + '</td>',
+          '  <td class="py-3 px-2 text-center font-mono text-xs">' + (has ? item.avgC3.toFixed(1) : '-') + '</td>',
+          '  <td class="py-3 px-2 text-center font-mono text-xs">' + (has ? item.avgC4.toFixed(1) : '-') + '</td>',
+          '  <td class="py-3 px-2 text-center font-mono text-xs">' + (has ? item.avgC5.toFixed(1) : '-') + '</td>',
+          '  <td class="py-3 px-4 text-right font-mono font-black text-base ' + (has ? 'text-brand-primary' : 'text-slate-300') + '">' + (has ? item.finalScore.toFixed(2) : '--') + '</td>',
+          '  <td class="py-3 px-4 text-center whitespace-nowrap">' + labelPill + '</td>',
+          '</tr>'
+        ].join('');
+      }).join('');
+
+      // 7x7 Matrix
+      document.getElementById('matrix-body').innerHTML = UNITS.map(function (t) {
+        const cells = UNITS.map(function (j) {
+          if (t.id === j.id) {
+            return '<td class="py-2 px-2 bg-slate-100 text-slate-400 text-[11px] border-l border-slate-200">己股迴避</td>';
+          }
+          const rec = recordsMap[makeKey(currentMonth, j.id, t.id)];
+          if (!rec) {
+            return '<td class="py-2 px-2 text-slate-300 text-xs border-l border-slate-200">待評</td>';
+          }
+          const lockIcon = rec.locked ? ' <i class="fa-solid fa-lock text-[9px] text-amber-500"></i>' : '';
+          const remIcon = rec.remark ? ' <i class="fa-solid fa-comment-dots text-[9px] text-sky-500"></i>' : '';
+          return '<td class="py-2 px-2 border-l border-slate-200"><button type="button" onclick="openDetailModal(\'' + escapeJsAttr(rec.key) + '\')" class="w-full py-1.5 rounded-lg bg-brand-tint hover:bg-brand-primary hover:text-white text-brand-primary font-mono font-extrabold text-xs transition">' + rec.weightedTotal.toFixed(1) + lockIcon + remIcon + '</button></td>';
+        }).join('');
+        return '<tr class="hover:bg-slate-50/70"><td class="py-2.5 px-3 text-left font-bold text-slate-800 bg-slate-50/60">' + t.name + '</td>' + cells + '</tr>';
+      }).join('');
+
+      // Remarks
+      const withRem = mRecords.filter(function (r) { return r.remark && r.remark.trim(); });
+      document.getElementById('remarks-list-container').innerHTML = withRem.length === 0
+        ? '<div class="col-span-full text-center py-6 text-slate-400">本月尚無評委填寫現場備註</div>'
+        : withRem.map(function (r) {
+            return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">' +
+              '<div class="flex justify-between font-bold text-brand-primary"><span>' + getUnitName(r.targetUnit) + '（' + r.weightedTotal.toFixed(2) + ' 分）</span><span class="text-[11px] text-slate-500 font-normal">' + getUnitName(r.judgeUnit) + '｜' + escapeHtml(r.judgeName) + '</span></div>' +
+              '<p class="text-slate-700">' + escapeHtml(r.remark) + '</p>' +
+              '</div>';
+          }).join('');
+    }
+
+    // 8. ADMIN CONTROL PANEL (PASSWORD: 1111)
+    function openAdminModal() {
+      document.getElementById('admin-login-view').classList.toggle('hidden', isAdminLoggedIn);
+      document.getElementById('admin-controls-view').classList.toggle('hidden', !isAdminLoggedIn);
+      if (isAdminLoggedIn) renderAdminControls();
+      const m = document.getElementById('admin-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAdminModal() {
+      const m = document.getElementById('admin-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function verifyAdminPassword() {
+      const pw = document.getElementById('admin-password-input').value.trim();
+      if (pw !== ADMIN_PASSWORD) {
+        return showToast('密碼錯誤！', 'error');
+      }
+      isAdminLoggedIn = true;
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('admin-login-view').classList.add('hidden');
+      document.getElementById('admin-controls-view').classList.remove('hidden');
+      updateSystemStatusUI();
+      renderAdminControls();
+      checkJudgeAccessAndRender();
+      showToast('管理員登入成功！', 'success');
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      updateSystemStatusUI();
+      checkJudgeAccessAndRender();
+      closeAdminModal();
+      showToast('已登出管理員', 'info');
+    }
+
+    function toggleTestMode() {
+      adminConfig.testMode = !adminConfig.testMode;
+      persistAdminConfig();
+      updateSystemStatusUI();
+      renderAdminControls();
+      checkJudgeAccessAndRender();
+      showToast(adminConfig.testMode ? '已開啟「測試模式」' : '已關閉測試模式，切換回正式評分規則', 'info');
+    }
+
+    function toggleCurrentMonthOpen() {
+      adminConfig.openMonths[currentMonth] = !adminConfig.openMonths[currentMonth];
+      persistAdminConfig();
+      updateSystemStatusUI();
+      renderAdminControls();
+      checkJudgeAccessAndRender();
+      showToast(currentMonth + ' 正式評分已' + (adminConfig.openMonths[currentMonth] ? '開啟' : '關閉'), 'success');
+    }
+
+    function toggleSpecificMonthOpen(monthStr) {
+      adminConfig.openMonths[monthStr] = !adminConfig.openMonths[monthStr];
+      persistAdminConfig();
+      updateSystemStatusUI();
+      renderAdminControls();
+      if (monthStr === currentMonth) checkJudgeAccessAndRender();
+    }
+
+    function renderAdminControls() {
+      const testBtn = document.getElementById('admin-test-mode-btn');
+      if (adminConfig.testMode) {
+        testBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm shrink-0';
+        testBtn.textContent = '關閉測試模式';
+      } else {
+        testBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-700 hover:bg-slate-600 text-white shadow-sm shrink-0';
+        testBtn.textContent = '開啟測試模式';
+      }
+
+      document.getElementById('admin-current-month-label').textContent = currentMonth;
+      const monthOpen = Boolean(adminConfig.openMonths[currentMonth]);
+      const monthBtn = document.getElementById('admin-month-toggle-btn');
+      monthBtn.className = monthOpen
+        ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shrink-0'
+        : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shrink-0';
+      monthBtn.textContent = monthOpen ? '關閉本月評分' : '開啟本月評分';
+
+      document.getElementById('admin-month-grid').innerHTML = MONTHS.map(function (m) {
+        const open = Boolean(adminConfig.openMonths[m]);
+        return '<button type="button" onclick="toggleSpecificMonthOpen(\'' + m + '\')" class="py-1.5 px-2 rounded-lg text-xs font-bold border transition ' + (open ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white text-slate-400 border-slate-200') + '">' + m.replace('116年', '') + (open ? ' 開' : ' 關') + '</button>';
+      }).join('');
+    }
+
+    // 9. DETAIL MODAL & UNLOCK
+    function openDetailModal(key) {
+      const r = recordsMap[key];
+      if (!r) return;
+      document.getElementById('detail-modal-title').textContent = r.month + '｜' + getUnitName(r.targetUnit) + '（' + getUnitName(r.judgeUnit) + '評委 ' + r.judgeName + '）';
+
+      const rowsHtml = CRITERIA.map(function (c) {
+        return '<div class="px-3.5 py-2 flex justify-between"><span><strong>' + c.num + '. ' + c.title + '</strong> (' + c.weightLabel + ')</span><span class="font-mono font-extrabold">' + r[c.id] + ' 分</span></div>';
+      }).join('');
+
+      document.getElementById('detail-modal-content').innerHTML =
+        '<div class="bg-brand-tint rounded-xl p-3 flex justify-between items-center">' +
+        '  <span class="text-xs font-bold text-brand-primary">加權總分 ' + (r.locked ? '<i class="fa-solid fa-lock text-amber-600 ml-1"></i> 已鎖定' : '<span class="text-emerald-600 ml-1">(可修改)</span>') + '</span>' +
+        '  <span class="text-2xl font-black text-brand-primary font-mono">' + r.weightedTotal.toFixed(2) + ' 分</span>' +
+        '</div>' +
+        '<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">' + rowsHtml + '</div>' +
+        '<div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs"><strong>現場備註：</strong>' + (r.remark ? escapeHtml(r.remark) : '（無）') + '</div>';
+
+      const unlockWrap = document.getElementById('detail-modal-unlock-wrap');
+      if (r.locked) {
+        unlockWrap.innerHTML = '<button type="button" onclick="adminUnlockSingleRecord(\'' + escapeJsAttr(r.key) + '\')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold"><i class="fa-solid fa-lock-open mr-1"></i>重新開放修改</button>';
+      } else {
+        unlockWrap.innerHTML = '<span class="text-xs text-slate-400">此筆紀錄目前未鎖定</span>';
+      }
+
+      const m = document.getElementById('detail-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const m = document.getElementById('detail-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function adminUnlockSingleRecord(key) {
+      if (!isAdminLoggedIn) {
+        closeDetailModal();
+        openAdminModal();
+        showToast('請先輸入管理員密碼 (1111) 登入！', 'info');
+        return;
+      }
+      const r = recordsMap[key];
+      if (!r) return;
+      r.locked = false;
+      persistRecords();
+      if (gasWebAppUrl) pushRecordsToCloud([r]);
+      closeDetailModal();
+      renderDashboard();
+      if (currentJudgeUnit && activeTargetUnit) {
+        renderTargetPills();
+        loadTargetUnitForm(activeTargetUnit);
+      }
+      showToast('已重新開放修改，該股評委可重新輸入更正分數！', 'success');
+    }
+
+    function adminUnlockCurrentPair() {
+      if (!isAdminLoggedIn) {
+        openAdminModal();
+        return;
+      }
+      adminUnlockSingleRecord(makeKey(currentMonth, currentJudgeUnit, activeTargetUnit));
+    }
+
+    // 10. AWARD DASHBOARD, CONFETTI & WEB AUDIO BGM
+    function openAwardDashboard() {
+      renderAwardModalContent();
+      const m = document.getElementById('award-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      startConfetti();
+      if (!isBgmMuted) playAwardBgm();
+    }
+
+    function renderAwardModalContent() {
+      updateScopeButtonsUI();
+      updateSystemStatusUI();
+      const result = computeStandingsByScope();
+      const standings = result.list;
+      const hasAny = standings.some(function (s) { return s.rawCount > 0; });
+
+      document.getElementById('award-title-label').textContent = result.label + ' 榮譽榜';
+      document.getElementById('award-formula-hint').textContent = result.formula;
+      document.getElementById('award-calc-note').textContent = calcMode === 'all' ? '6 評委平均' : '去頭去尾平均';
+
+      document.getElementById('award-empty-notice').classList.toggle('hidden', hasAny);
+      document.getElementById('award-podium-container').classList.toggle('hidden', !hasAny);
+      document.getElementById('award-others-container').classList.toggle('hidden', !hasAny);
+
+      if (!hasAny) return;
+
+      [0, 1, 2].forEach(function (i) {
+        const item = standings[i];
+        document.getElementById('p' + (i + 1) + '-unit').textContent = item && item.rawCount > 0 ? item.name : '--';
+        document.getElementById('p' + (i + 1) + '-score').textContent = item && item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '-- 分';
+      });
+
+      document.getElementById('award-others-list').innerHTML = standings.slice(3).map(function (item, idx) {
+        return '<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10">' +
+          '<div class="flex items-center gap-2">' +
+          '  <span class="w-5 h-5 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold flex items-center justify-center">' + (idx + 4) + '</span>' +
+          '  <span class="font-bold text-slate-200">' + item.name + '</span>' +
+          '</div>' +
+          '<span class="font-mono font-bold text-sky-300">' + (item.rawCount > 0 ? item.finalScore.toFixed(2) + ' 分' : '待評分') + '</span>' +
+          '</div>';
+      }).join('');
+    }
+
+    function closeAwardDashboard() {
+      const m = document.getElementById('award-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      stopAwardBgm();
+      stopConfetti();
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, startTime, duration, type, volume) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume || 0.14, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.03);
+    }
+
+    function playAwardBgm() {
+      stopAwardBgm();
+      if (isBgmMuted) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + 0.05;
+      const fanfare = [
+        [523.25, 0.00, 0.18], [659.25, 0.14, 0.18], [783.99, 0.28, 0.18],
+        [1046.50, 0.44, 0.55], [783.99, 0.72, 0.16], [1046.50, 0.90, 0.85]
+      ];
+      fanfare.forEach(function (n) {
+        playTone(n[0], now + n[1], n[2], 'triangle', 0.16);
+        playTone(n[0] * 0.5, now + n[1], n[2], 'sine', 0.07);
+      });
+
+      const melody = [
+        [523.25, 0.25], [659.25, 0.25], [783.99, 0.25], [659.25, 0.25],
+        [880.00, 0.25], [783.99, 0.25], [659.25, 0.50],
+        [587.33, 0.25], [659.25, 0.25], [783.99, 0.25], [880.00, 0.25],
+        [1046.50, 0.50], [783.99, 0.50]
+      ];
+      const runLoop = function () {
+        if (isBgmMuted || document.getElementById('award-modal').classList.contains('hidden')) return;
+        let t = ctx.currentTime + 0.05;
+        melody.forEach(function (n) {
+          playTone(n[0], t, n[1] * 0.9, 'triangle', 0.10);
+          playTone(n[0] * 0.5, t, n[1] * 0.9, 'sine', 0.05);
+          t += n[1];
+        });
+      };
+      bgmStartTimeout = setTimeout(function () {
+        runLoop();
+        bgmTimer = setInterval(runLoop, 4100);
+      }, 1850);
+    }
+
+    function stopAwardBgm() {
+      if (bgmStartTimeout) { clearTimeout(bgmStartTimeout); bgmStartTimeout = null; }
+      if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    }
+
+    function replayAwardBgm() {
+      isBgmMuted = false;
+      updateBgmBtnUI();
+      playAwardBgm();
+    }
+
+    function toggleBgmMute() {
+      isBgmMuted = !isBgmMuted;
+      updateBgmBtnUI();
+      if (isBgmMuted) stopAwardBgm();
+      else playAwardBgm();
+    }
+
+    function updateBgmBtnUI() {
+      document.getElementById('bgm-icon').className = isBgmMuted
+        ? 'fa-solid fa-volume-xmark text-slate-400'
+        : 'fa-solid fa-volume-high text-amber-300';
+      document.getElementById('bgm-text').textContent = isBgmMuted ? 'BGM 已靜音' : 'BGM 播放中';
+    }
+
+    function startConfetti() {
+      stopConfetti();
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#FBBF24', '#F59E0B', '#38BDF8', '#34D399', '#F472B6', '#FFFFFF'];
+      const particles = Array.from({ length: 85 }, function () {
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          w: Math.random() * 8 + 4,
+          h: Math.random() * 12 + 6,
+          vy: Math.random() * 2.5 + 1.4,
+          vx: (Math.random() - 0.5) * 1.4,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 6,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        };
+      });
+
+      const tick = function () {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(function (p) {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vrot;
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // 11. BACKUP / RESTORE / CLEAR / EXPORT / MOCK
+    function backupAllDataJSON() {
+      const payload = {
+        app: '高雄營運處第一企業客戶科_116年度辦公室環境整潔競賽',
+        exportedAt: new Date().toISOString(),
+        recordsMap: recordsMap
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '高一企整潔競賽備份_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已下載全年度 JSON 備份檔', 'success');
+    }
+
+    function triggerRestoreJSON() {
+      document.getElementById('restore-file-input').click();
+    }
+
+    function handleRestoreFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          const imported = parsed.recordsMap || parsed;
+          if (!imported || typeof imported !== 'object') throw new Error('bad format');
+          let count = 0;
+          Object.keys(imported).forEach(function (k) {
+            const v = imported[k];
+            if (v && v.judgeUnit && v.targetUnit) {
+              if (!v.month) v.month = currentMonth;
+              recordsMap[k] = v;
+              count++;
+            }
+          });
+          persistRecords();
+          renderDashboard();
+          checkJudgeAccessAndRender();
+          showToast('成功還原 ' + count + ' 筆評分紀錄！', 'success');
+        } catch (err) {
+          showToast('還原失敗：無效的 JSON 備份檔', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function openClearDataModal() {
+      document.getElementById('clear-modal-month-name').textContent = currentMonth;
+      document.getElementById('clear-confirm-input').value = '';
+      updateClearButtonsState();
+      const m = document.getElementById('clear-data-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeClearDataModal() {
+      const m = document.getElementById('clear-data-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function updateClearButtonsState() {
+      const ok = document.getElementById('clear-confirm-input').value.trim() === '確認清除';
+      const b1 = document.getElementById('btn-clear-month');
+      const b2 = document.getElementById('btn-clear-all');
+      [b1, b2].forEach(function (btn) {
+        btn.disabled = !ok;
+        btn.classList.toggle('opacity-40', !ok);
+        btn.classList.toggle('cursor-not-allowed', !ok);
+      });
+    }
+
+    function executeClearCurrentMonth() {
+      Object.keys(recordsMap).forEach(function (k) {
+        if (recordsMap[k] && recordsMap[k].month === currentMonth) delete recordsMap[k];
+      });
+      persistRecords();
+      renderDashboard();
+      checkJudgeAccessAndRender();
+      closeClearDataModal();
+      showToast('已清除「' + currentMonth + '」所有評分資料', 'info');
+    }
+
+    function executeClearAllMonths() {
+      recordsMap = {};
+      persistRecords();
+      if (gasWebAppUrl) {
+        fetch(gasWebAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clearAll' })
+        }).catch(function () {});
+      }
+      renderDashboard();
+      checkJudgeAccessAndRender();
+      closeClearDataModal();
+      showToast('已清除全部 12 個月的所有資料', 'info');
+    }
+
+    function exportCSVReport() {
+      const res = computeStandingsByScope();
+      const lines = [
+        '高雄營運處第一企業客戶科 ' + res.label + ' 辦公室環境整潔競賽成績報表',
+        '匯出時間,' + new Date().toLocaleString('zh-TW') + ',計算公式,"' + res.formula + '"',
+        '名次,股別,已評數量,個資(40%),清潔(20%),設備(20%),布置(10%),整齊(10%),加權平均分數'
+      ];
+      res.list.forEach(function (s, i) {
+        lines.push([
+          i + 1, s.name,
+          statsScope === 'month' ? s.rawCount + '/6' : s.scoredMonths + '/' + s.divisor + '月',
+          s.avgC1.toFixed(2), s.avgC2.toFixed(2), s.avgC3.toFixed(2),
+          s.avgC4.toFixed(2), s.avgC5.toFixed(2), s.finalScore.toFixed(2)
+        ].join(','));
+      });
+      lines.push('', currentMonth + ' 原始評分明細', '評委股別,評委姓名,受評股別,個資(40%),清潔(20%),設備(20%),布置(10%),整齊(10%),加權總分,備註,鎖定狀態,更新時間');
+      getCurrentMonthRecords().forEach(function (r) {
+        lines.push([
+          getUnitName(r.judgeUnit),
+          '"' + String(r.judgeName || '').replace(/"/g, '""') + '"',
+          getUnitName(r.targetUnit),
+          r.c1, r.c2, r.c3, r.c4, r.c5,
+          r.weightedTotal.toFixed(2),
+          '"' + String(r.remark || '').replace(/"/g, '""') + '"',
+          r.locked ? '已鎖定' : '未鎖定',
+          r.updatedAt || ''
+        ].join(','));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '高一企整潔競賽成績_' + res.label + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV 報表（含 UTF-8 BOM）', 'success');
+    }
+
+    function loadMockDemoData() {
+      const judges = [
+        { id: '1', name: '陳怡君' }, { id: '2', name: '林志明' },
+        { id: '3', name: '黃雅婷' }, { id: '4', name: '張家豪' },
+        { id: '5', name: '李佩珊' }, { id: '6', name: '王建宏' },
+        { id: '7', name: '吳淑芬' }
+      ];
+      const profiles = {
+        '1': [94, 92, 90, 88, 92], '2': [88, 86, 85, 82, 85],
+        '3': [96, 94, 92, 94, 95], '4': [84, 80, 85, 78, 80],
+        '5': [91, 90, 89, 92, 90], '6': [86, 88, 84, 85, 84],
+        '7': [90, 88, 90, 86, 89]
+      };
+      const rems = ['', '', '個資文件匣標示清晰且上鎖。', '空紙箱建議收納至股內空間。', '電線整理整齊，環境清爽。'];
+      const demoMonths = ['116年1月', '116年2月', '116年3月', '116年4月'];
+      const generated = [];
+
+      demoMonths.forEach(function (m, mIdx) {
+        judges.forEach(function (j, jIdx) {
+          UNITS.forEach(function (t, tIdx) {
+            if (j.id === t.id) return;
+            const b = profiles[t.id];
+            const c1 = Math.min(100, Math.max(60, b[0] + ((jIdx * 3 + tIdx + mIdx) % 7) - 3));
+            const c2 = Math.min(100, Math.max(60, b[1] + ((jIdx + tIdx + mIdx) % 5) - 2));
+            const c3 = Math.min(100, Math.max(60, b[2] + ((jIdx * 2 + mIdx) % 5) - 2));
+            const c4 = Math.min(100, Math.max(60, b[3] + ((tIdx * 3 + mIdx) % 7) - 3));
+            const c5 = Math.min(100, Math.max(60, b[4] + ((jIdx + 1 + mIdx) % 5) - 2));
+            const total = Number((c1 * 0.4 + c2 * 0.2 + c3 * 0.2 + c4 * 0.1 + c5 * 0.1).toFixed(2));
+            const key = makeKey(m, j.id, t.id);
+            const rec = {
+              key: key, month: m, judgeUnit: j.id, judgeName: j.name, targetUnit: t.id,
+              c1: c1, c2: c2, c3: c3, c4: c4, c5: c5, weightedTotal: total,
+              remark: rems[(jIdx * 5 + tIdx + mIdx) % rems.length],
+              locked: !adminConfig.testMode,
+              updatedAt: '14:20:00'
+            };
+            recordsMap[key] = rec;
+            generated.push(rec);
+          });
+        });
+      });
+
+      persistRecords();
+      if (gasWebAppUrl) pushRecordsToCloud(generated);
+      renderDashboard();
+      checkJudgeAccessAndRender();
+      showToast('已載入 116年1～4月 模擬測試資料（共 ' + generated.length + ' 筆）', 'success');
+    }
+
+    // 12. MODALS & CLOUD SYNC
+    function toggleRulesModal(show) {
+      const m = document.getElementById('rules-modal');
+      m.classList.toggle('hidden', !show);
+      m.classList.toggle('flex', show);
+    }
+
+    function openCloudModal() {
+      document.getElementById('gas-url-input').value = gasWebAppUrl;
+      const m = document.getElementById('cloud-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      const m = document.getElementById('cloud-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveCloudUrl() {
+      gasWebAppUrl = document.getElementById('gas-url-input').value.trim();
+      try { localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl); } catch (e) {}
+      updateCloudStatusUI();
+      closeCloudModal();
+      if (gasWebAppUrl) syncFromCloud(false);
+      else showToast('已切回本機模式', 'info');
+    }
+
+    function clearCloudUrl() {
+      document.getElementById('gas-url-input').value = '';
+      saveCloudUrl();
+    }
+
+    function updateCloudStatusUI() {
+      const b = document.getElementById('header-sync-badge');
+      if (gasWebAppUrl) {
+        b.className = 'cursor-pointer px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-semibold flex items-center gap-1';
+        b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>雲端同步';
+      } else {
+        b.className = 'cursor-pointer px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-[11px] font-semibold flex items-center gap-1';
+        b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>本機模式';
+      }
+    }
+
+    function copyGasCode() {
+      const ta = document.getElementById('gas-code-template');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製 Code.gs 程式碼', 'success');
+      } catch (e) {
+        showToast('請手動全選複製', 'error');
+      }
+    }
+
+    function syncFromCloud(silent) {
+      if (!gasWebAppUrl) return;
+      fetch(gasWebAppUrl)
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.status === 'ok' && Array.isArray(data.records)) {
+            data.records.forEach(function (r) {
+              if (r && r.key) recordsMap[r.key] = r;
+            });
+            persistRecords();
+            renderDashboard();
+            checkJudgeAccessAndRender();
+            if (!silent) showToast('已從雲端同步 ' + data.records.length + ' 筆資料', 'success');
+          }
+        })
+        .catch(function () {
+          if (!silent) showToast('雲端同步失敗，請確認網址權限', 'error');
+        });
+    }
+
+    function pushRecordsToCloud(arr) {
+      if (!gasWebAppUrl) return;
+      fetch(gasWebAppUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', records: arr })
+      }).catch(function () {});
+    }
+
+    function refreshDashboardData() {
+      if (gasWebAppUrl) syncFromCloud(false);
+      else {
+        renderDashboard();
+        showToast('已重新整理最新統計', 'info');
+      }
+    }
+
+    // 13. UTILITIES
+    function showToast(msg, type) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-700 border-emerald-500'
+        : type === 'error'
+          ? 'bg-rose-700 border-rose-500'
+          : 'bg-slate-800 border-slate-600';
+      const icon = type === 'success'
+        ? 'fa-circle-check text-emerald-300'
+        : type === 'error'
+          ? 'fa-circle-exclamation text-rose-300'
+          : 'fa-circle-info text-sky-300';
+      el.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-white text-xs font-bold flex items-center gap-2 transition-all duration-300 ' + cls;
+      el.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + escapeHtml(msg) + '</span>';
+      c.appendChild(el);
+      setTimeout(function () {
+        el.style.opacity = '0';
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 300);
+      }, 3000);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJsAttr(s) {
+      return String(s || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
